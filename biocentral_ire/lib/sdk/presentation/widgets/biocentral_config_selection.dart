@@ -179,7 +179,7 @@ class _BiocentralConfigSelectionState extends State<BiocentralConfigSelection> {
             ? BiocentralTooltip(
                 message: option.description!,
                 child: IconButton(
-                  icon: Icon(Icons.help_outline, color: Colors.grey[600]),
+                  icon: Icon(Icons.help_outline, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   onPressed: null, // Prevents additional action
                 ),
               )

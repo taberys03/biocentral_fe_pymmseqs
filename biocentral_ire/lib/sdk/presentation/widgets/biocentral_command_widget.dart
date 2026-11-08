@@ -110,7 +110,7 @@ class _BiocentralCommandWidgetState extends State<BiocentralCommandWidget> {
     final unselectedWidget = InkWell(
       onTap: widget.commandAvailability.available ? _expand : null,
       child: Card(
-        color: widget.commandAvailability.available ? null : Colors.grey[300],
+        color: widget.commandAvailability.available ? null : Theme.of(context).colorScheme.surfaceContainerHighest,
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Row(
@@ -123,7 +123,7 @@ class _BiocentralCommandWidgetState extends State<BiocentralCommandWidget> {
               Text(
                 widget.name,
                 style: TextStyle(
-                  color: widget.commandAvailability.available ? null : Colors.grey[600],
+                  color: widget.commandAvailability.available ? null : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

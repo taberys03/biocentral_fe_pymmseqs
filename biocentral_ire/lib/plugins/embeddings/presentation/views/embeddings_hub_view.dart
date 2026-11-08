@@ -85,11 +85,7 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
                       const SizedBox(height: 16),
                       Text(
                         'Embeddings Hub',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 16),
                       buildEntityTypeSelection(embeddingsHubBloc),
@@ -348,7 +344,7 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
             // Header with total count
             Text(
               '${state.projections.length} Projection${state.projections.length > 1 ? 's' : ''} Available',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
 
             const SizedBox(height: 8),
@@ -357,21 +353,13 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  ),
+                FilledButton.icon(
                   onPressed: () => handleProtspaceVisualization(context.read(), state),
                   icon: const Icon(Icons.launch),
                   label: const Text('View on ProtSpace'),
                 ),
-                const SizedBox(width: 16),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  ),
+                const SizedBox(width: BiocentralSpacing.l),
+                OutlinedButton.icon(
                   onPressed: () => handleProjectionImageSave(embeddingsHubBloc, state),
                   icon: const Icon(Icons.save),
                   label: const Text('Save Image'),
@@ -394,11 +382,13 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
                       children: List.generate(
                         state.projections.length,
                         (index) => Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          margin: const EdgeInsets.symmetric(horizontal: BiocentralSpacing.xs),
                           width: page == index ? 24 : 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: page == index ? Colors.blue : Colors.grey.shade300,
+                            color: page == index
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.outlineVariant,
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -423,10 +413,7 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
                           ),
                           Text(
                             '${page + 1} / ${state.projections.length}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
                           IconButton(
                             icon: const Icon(Icons.arrow_forward_ios),
@@ -465,22 +452,21 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
                       children: [
                         // Projection Title - Fixed height
                         Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(BiocentralSpacing.m),
                           decoration: BoxDecoration(
-                            color: Colors.blue.shade50,
-                            borderRadius: BorderRadius.circular(8),
+                            color: Theme.of(context).colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(BiocentralRadius.m),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.analytics, color: Colors.blue),
-                              const SizedBox(width: 8),
+                              Icon(Icons.analytics, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                              const SizedBox(width: BiocentralSpacing.s),
                               Text(
                                 projection.data.identifier,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                    ),
                               ),
                             ],
                           ),
@@ -493,11 +479,11 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
                           child: Container(
                             width: double.infinity,
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.grey.shade300),
-                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                              borderRadius: BorderRadius.circular(BiocentralRadius.l),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.1),
+                                  color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.1),
                                   blurRadius: 8,
                                   offset: const Offset(0, 4),
                                 ),
@@ -601,24 +587,26 @@ class VectorElement extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      margin: const EdgeInsets.all(2),
+      margin: const EdgeInsets.all(BiocentralSpacing.xxs),
       decoration: BoxDecoration(
-        color: index % 2 == 0 ? Colors.grey.shade100 : Colors.grey.shade300,
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(8),
+        color: index % 2 == 0
+            ? Theme.of(context).colorScheme.surfaceContainerLow
+            : Theme.of(context).colorScheme.surfaceContainerHigh,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(BiocentralRadius.m),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             '[$index]',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue.shade700),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.primary),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: BiocentralSpacing.xs),
           Text(
             value.toStringAsFixed(decimalPlaces),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
+            style: Theme.of(context).textTheme.titleLarge,
           ),
         ],
       ),

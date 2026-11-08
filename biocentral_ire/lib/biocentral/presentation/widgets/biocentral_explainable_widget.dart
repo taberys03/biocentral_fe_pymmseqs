@@ -89,7 +89,7 @@ class _BiocentralExplainableWidgetState extends State<BiocentralExplainableWidge
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withOpacity(0.9),
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Row(
@@ -103,10 +103,9 @@ class _BiocentralExplainableWidgetState extends State<BiocentralExplainableWidge
                       const SizedBox(width: 4),
                       Text(
                         'Press T',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Theme.of(context).colorScheme.onPrimary,
-                        ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
                       ),
                     ],
                   ),

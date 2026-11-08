@@ -88,7 +88,7 @@ class _BiocentralTaskDisplayState extends State<BiocentralTaskDisplay> {
               subtitle: widget.subtitle,
               trailing: SizedBox(
                 width: SizeConfig.screenWidth(context) * 0.35,
-                height: 44.0,
+                height: BiocentralSizes.minTapTarget,
                 child: widget.trailing,
               ),
               children: widget.children,

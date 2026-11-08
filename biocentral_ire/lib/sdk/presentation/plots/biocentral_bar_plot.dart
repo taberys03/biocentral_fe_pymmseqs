@@ -5,6 +5,9 @@ import 'package:biocentral/sdk/util/constants.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/style/biocentral_colors.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
+
 class BiocentralBarPlotData {
   // (Name, Mean, Error)
   final List<(String, double, double?, double?)> _data;
@@ -105,6 +108,9 @@ class _BiocentralBarPlotState extends State<BiocentralBarPlot> {
                   widget.maxLabelLength,
                   tooltipData,
                   widget.bounds,
+                  Theme.of(context).textTheme.labelLarge ?? const TextStyle(),
+                  Theme.of(context).colorScheme.onSurface,
+                  context.bioColors.plotSeries.first,
                 ),
               ),
               if (tooltipData != null)
@@ -112,14 +118,16 @@ class _BiocentralBarPlotState extends State<BiocentralBarPlot> {
                   left: tooltipData!.position.dx,
                   top: tooltipData!.position.dy - 40, // Offset above the cursor
                   child: Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(BiocentralSpacing.s),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.8),
-                      borderRadius: BorderRadius.circular(4),
+                      color: Theme.of(context).colorScheme.inverseSurface,
+                      borderRadius: BorderRadius.circular(BiocentralRadius.s),
                     ),
                     child: Text(
                       tooltipData?.getTooltipText() ?? '',
-                      style: const TextStyle(color: Colors.white),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onInverseSurface,
+                          ),
                     ),
                   ),
                 ),
@@ -168,9 +176,21 @@ class _BarPlotPainter extends CustomPainter {
 
   final _TooltipData? tooltipData;
 
-  final TextStyle plotTextStyle = const TextStyle(color: Colors.black, fontSize: 14, fontWeight: FontWeight.bold);
+  final TextStyle plotTextStyle;
+  final Color axisColor;
+  final Color barColor;
 
-  _BarPlotPainter(this.data, this.xAxisLabel, this.yAxisLabel, this.maxLabelLength, this.tooltipData, this.bounds);
+  _BarPlotPainter(
+    this.data,
+    this.xAxisLabel,
+    this.yAxisLabel,
+    this.maxLabelLength,
+    this.tooltipData,
+    this.bounds,
+    this.plotTextStyle,
+    this.axisColor,
+    this.barColor,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -179,7 +199,7 @@ class _BarPlotPainter extends CustomPainter {
     final Offset plotOffset = const Offset(padding, padding);
 
     final Paint axesPaint = Paint()
-      ..color = Colors.black
+      ..color = axisColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
@@ -202,7 +222,7 @@ class _BarPlotPainter extends CustomPainter {
   void _drawBars(Canvas canvas, Offset plotOffset, Size plotSize, double maxY, double barWidth) {
     // Error bars paint
     final Paint errorBarPaint = Paint()
-      ..color = Colors.black
+      ..color = axisColor
       ..strokeWidth = 1.5;
 
     for (final dataPoint in data.indexed()) {
@@ -219,7 +239,7 @@ class _BarPlotPainter extends CustomPainter {
 
       // Change color if this bar is being hovered
       final bool isHovered = tooltipData != null && tooltipData!.label == data[i].$1;
-      final color = isHovered ? Colors.blue.shade300 : Colors.blue;
+      final color = isHovered ? barColor.withValues(alpha: 0.7) : barColor;
       canvas.drawRect(rect, Paint()..color = color);
 
       final lowerBound = dataPoint.$2.$3;
@@ -385,7 +405,7 @@ class _BarPlotPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) {
     if (oldDelegate is _BarPlotPainter) {
-      return oldDelegate.tooltipData != tooltipData;
+      return oldDelegate.tooltipData != tooltipData || oldDelegate.axisColor != axisColor;
     }
     return false;
   }

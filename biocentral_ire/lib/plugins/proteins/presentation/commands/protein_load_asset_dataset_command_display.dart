@@ -62,7 +62,7 @@ class _ProteinLoadAssetDatasetCommandDisplayState extends State<ProteinLoadAsset
   Widget buildParameterSelection() {
     return Column(
       children: [
-        Padding(padding: EdgeInsets.all(SizeConfig.safeBlockHorizontal(context) * 2), child: buildExampleDatasetDocs()),
+        Padding(padding: const EdgeInsets.all(BiocentralSpacing.xl), child: buildExampleDatasetDocs()),
         buildDatasetSelection(),
       ].withPadding(const Padding(
         padding: EdgeInsetsGeometry.all(8.0),
@@ -84,12 +84,12 @@ class _ProteinLoadAssetDatasetCommandDisplayState extends State<ProteinLoadAsset
       width: SizeConfig.screenWidth(context) * 0.8,
       child: SingleChildScrollView(
         child: Container(
-          decoration: const BoxDecoration(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-            color: Colors.grey,
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.all(Radius.circular(BiocentralRadius.l)),
+            color: Theme.of(context).colorScheme.surfaceContainer,
           ),
           child: Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding: const EdgeInsets.all(BiocentralSpacing.s),
             child: Text(docString),
           ),
         ),
@@ -105,7 +105,7 @@ class _ProteinLoadAssetDatasetCommandDisplayState extends State<ProteinLoadAsset
         title: Text(assetDataset.name, style: Theme.of(context).textTheme.bodyMedium),
         value: assetDataset,
         groupValue: _selectedAssetDataset,
-        activeColor: Theme.of(context).primaryColor,
+        activeColor: Theme.of(context).colorScheme.primary,
         onChanged: (BiocentralAssetDataset? value) {
           setState(() {
             _selectedAssetDataset = value;
@@ -115,7 +115,7 @@ class _ProteinLoadAssetDatasetCommandDisplayState extends State<ProteinLoadAsset
       exampleDatasetRadioTiles.add(exampleDatasetRadioTile);
     }
     return Padding(
-      padding: EdgeInsets.only(left: SizeConfig.safeBlockHorizontal(context)),
+      padding: const EdgeInsets.only(left: BiocentralSpacing.m),
       child: Column(children: exampleDatasetRadioTiles),
     );
   }

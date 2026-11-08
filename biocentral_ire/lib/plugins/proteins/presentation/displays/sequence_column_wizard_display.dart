@@ -20,8 +20,8 @@ class _SequenceColumnWizardDisplayState extends State<SequenceColumnWizardDispla
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         buildSequenceStats(),
-        SizedBox(
-          width: SizeConfig.safeBlockHorizontal(context) * 5,
+        const SizedBox(
+          width: BiocentralSpacing.xxxl,
         ),
         buildCompositionPlot(),
       ],

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:biocentral/sdk/bloc/biocentral_command.dart';
 import 'package:biocentral/sdk/bloc/biocentral_command_bloc.dart';
@@ -7,17 +6,20 @@ import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
 import 'package:biocentral/sdk/bloc/biocentral_state.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_colors.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 import 'package:biocentral/sdk/util/format_util.dart';
-import 'package:biocentral/sdk/util/size_config.dart';
 
 class BiocentralStatusIndicator extends StatefulWidget {
   final BiocentralCommandMetaData? metaData;
   final bool center;
+  final double logoSize;
 
   const BiocentralStatusIndicator({
     required this.metaData,
     super.key,
     this.center = false,
+    this.logoSize = BiocentralSizes.statusLogo,
   });
 
   @override
@@ -90,11 +92,15 @@ class _BiocentralStatusIndicatorState extends State<BiocentralStatusIndicator> {
     }
     final BiocentralCommandMetaData metaData = widget.metaData!;
 
-    Color shimmerHighlightColor = Theme.of(context).primaryColor;
+    final colors = Theme.of(context).colorScheme;
+    Color shimmerBaseColor = colors.outlineVariant;
+    Color shimmerHighlightColor = colors.primary;
     if (metaData.error != null) {
-      shimmerHighlightColor = Colors.red;
+      shimmerBaseColor = colors.error;
+      shimmerHighlightColor = colors.error;
     } else if (metaData.endTime != null) {
-      shimmerHighlightColor = Colors.green;
+      shimmerBaseColor = context.bioColors.success;
+      shimmerHighlightColor = context.bioColors.success;
     }
 
     final logo = _logoTimer.isActive ? _currentLogoPath : fullLogo();
@@ -103,7 +109,7 @@ class _BiocentralStatusIndicatorState extends State<BiocentralStatusIndicator> {
       children: [
         Flexible(
           child: Shimmer.fromColors(
-            baseColor: Colors.white,
+            baseColor: shimmerBaseColor,
             highlightColor: shimmerHighlightColor,
             period: const Duration(seconds: 3),
             enabled: _shimmer,
@@ -113,14 +119,14 @@ class _BiocentralStatusIndicatorState extends State<BiocentralStatusIndicator> {
                 logo,
                 key: ValueKey(logo),
                 fit: BoxFit.contain,
-                height: SizeConfig.screenWidth(context) * 0.04,
-                width: SizeConfig.screenWidth(context) * 0.04,
+                height: widget.logoSize,
+                width: widget.logoSize,
               ),
             ),
           ),
         ),
-        SizedBox(
-          width: SizeConfig.safeBlockHorizontal(context) * 1,
+        const SizedBox(
+          width: BiocentralSpacing.m,
         ),
         Flexible(flex: 2, child: buildStateInformation(metaData)),
       ],
@@ -143,11 +149,9 @@ class _BiocentralStatusIndicatorState extends State<BiocentralStatusIndicator> {
         stateInformationText,
         const SizedBox(height: 6),
         SizedBox(
-          width: min(SizeConfig.screenWidth(context) * 0.125, 125),
+          width: 120,
           child: LinearProgressIndicator(
             value: progress!.progress(),
-            backgroundColor: Colors.grey[300],
-            valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
           ),
         ),
         const SizedBox(height: 6),

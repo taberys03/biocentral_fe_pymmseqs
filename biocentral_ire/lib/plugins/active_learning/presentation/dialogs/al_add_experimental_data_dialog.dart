@@ -129,9 +129,9 @@ class _ALAddExperimentalDataDialogState extends State<ALAddExperimentalDataDialo
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            const Text(
+            Text(
               'Add experimentally verified data',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
             Expanded(

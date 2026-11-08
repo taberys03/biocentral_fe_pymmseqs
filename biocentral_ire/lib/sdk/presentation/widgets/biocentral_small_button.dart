@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
-import 'package:biocentral/sdk/util/size_config.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 
 class BiocentralSmallButton extends StatefulWidget {
   final void Function()? onTap;
   final String label;
 
-  const BiocentralSmallButton({required this.onTap, required this.label, super.key});
+  /// true: main action (FilledButton), false: secondary action (OutlinedButton)
+  final bool primary;
+
+  const BiocentralSmallButton({required this.onTap, required this.label, super.key, this.primary = true});
 
   @override
   State<BiocentralSmallButton> createState() => _BiocentralSmallButtonState();
@@ -21,16 +24,10 @@ class _BiocentralSmallButtonState extends State<BiocentralSmallButton> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: SizeConfig.safeBlockHorizontal(context) * 6,
-      width: SizeConfig.safeBlockHorizontal(context) * 12,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Theme.of(context).primaryColor,
-          textStyle: Theme.of(context).textTheme.labelMedium,
-        ),
-        onPressed: widget.onTap,
-        child: Text(widget.label, style: const TextStyle(color: Colors.white)),
-      ),
+      height: BiocentralSizes.controlHeight,
+      child: widget.primary
+          ? FilledButton(onPressed: widget.onTap, child: Text(widget.label))
+          : OutlinedButton(onPressed: widget.onTap, child: Text(widget.label)),
     );
   }
 }

@@ -79,20 +79,18 @@ class _BiocentralMetricsTableState extends State<BiocentralMetricsTable> {
   TextStyle headerTextStyle() {
     return const TextStyle(
       fontWeight: FontWeight.bold,
-      color: Colors.black, // Changed to black for better visibility
     );
   }
 
   TextStyle cellTextStyle() {
     return const TextStyle(
       fontWeight: FontWeight.normal,
-      color: Colors.black, // Changed to black for better visibility
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    _cellHeight = SizeConfig.safeBlockVertical(context) * 5;
+    _cellHeight = BiocentralSizes.tableRowHeight;
 
     final Set<String> allMetricNames =
         widget.metrics.values.expand((metricSet) => metricSet.map((metric) => metric.name)).toSet();
@@ -106,7 +104,7 @@ class _BiocentralMetricsTableState extends State<BiocentralMetricsTable> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width - 32),
             child: Table(
-              border: TableBorder.all(color: Colors.grey.shade300),
+              border: TableBorder.all(color: Theme.of(context).colorScheme.outlineVariant),
               columnWidths: _getColumnWidths(allMetricNames),
               children: [
                 _buildHeaderRow(allMetricNames),
@@ -149,7 +147,7 @@ class _BiocentralMetricsTableState extends State<BiocentralMetricsTable> {
     }
 
     return TableRow(
-      decoration: BoxDecoration(color: Colors.grey.shade200),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainer),
       children: cells,
     );
   }
@@ -167,7 +165,7 @@ class _BiocentralMetricsTableState extends State<BiocentralMetricsTable> {
             Expanded(
               child: AutoSizeText(
                 metric,
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+                style: const TextStyle(fontWeight: FontWeight.bold),
                 maxLines: 3,
                 minFontSize: 8,
                 textAlign: TextAlign.center,
@@ -176,8 +174,7 @@ class _BiocentralMetricsTableState extends State<BiocentralMetricsTable> {
             if (_sortedMetric == metric)
               Icon(
                 _ascending ? Icons.arrow_upward : Icons.arrow_downward,
-                size: 16,
-                color: Colors.black,
+                size: BiocentralSizes.iconSizeSmall,
               ),
           ],
         ),
@@ -196,7 +193,7 @@ class _BiocentralMetricsTableState extends State<BiocentralMetricsTable> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Transform.rotate(angle: 90 * pi / 180, child: const Icon(Icons.expand, color: Colors.black)),
+              Transform.rotate(angle: 90 * pi / 180, child: const Icon(Icons.expand)),
               Text(
                 '  Expand',
                 style: headerTextStyle().copyWith(fontStyle: FontStyle.italic),

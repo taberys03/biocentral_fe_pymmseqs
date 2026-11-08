@@ -92,8 +92,8 @@ class _ServerConfigDialogState extends State<ServerConfigDialog> with Biocentral
                                 Icons.circle,
                                 size: 12,
                                 color: _healthFor(server.url, healthStatusList)?.healthy == true
-                                    ? Colors.green
-                                    : Colors.red,
+                                    ? context.bioColors.success
+                                    : Theme.of(context).colorScheme.error,
                               ),
                               if (!server.isBuiltIn)
                                 IconButton(
@@ -131,7 +131,7 @@ class _ServerConfigDialogState extends State<ServerConfigDialog> with Biocentral
                 ],
               ),
             ),
-            BiocentralSmallButton(onTap: closeDialog, label: 'Close'),
+            BiocentralSmallButton(onTap: closeDialog, label: 'Close', primary: false),
           ],
         ),
       ],

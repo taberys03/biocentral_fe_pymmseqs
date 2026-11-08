@@ -27,7 +27,7 @@ class _ProteinViewState extends State<ProteinView> {
           Container(
             decoration: BoxDecoration(
               border: Border.all(
-                color: Colors.grey,
+                color: Theme.of(context).colorScheme.outlineVariant,
               ),
             ),
             child: Column(

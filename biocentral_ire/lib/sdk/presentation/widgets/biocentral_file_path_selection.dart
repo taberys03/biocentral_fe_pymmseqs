@@ -1,4 +1,4 @@
-import 'package:biocentral/sdk/util/size_config.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -50,7 +50,7 @@ class BiocentralFilePathSelection extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: EdgeInsets.only(left: SizeConfig.safeBlockHorizontal(context)),
+        padding: const EdgeInsets.only(left: BiocentralSpacing.m),
         child: Row(
           children: [
             Flexible(

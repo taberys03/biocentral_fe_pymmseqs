@@ -18,7 +18,7 @@ class _CloseProjectDialogState extends State<CloseProjectDialog> with Biocentral
   @override
   Widget build(BuildContext context) {
     return BiocentralDialog(
-      small: true,
+      size: BiocentralDialogSize.small,
       children: [
         Text(
           'Close project',
@@ -30,7 +30,7 @@ class _CloseProjectDialogState extends State<CloseProjectDialog> with Biocentral
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            BiocentralSmallButton(onTap: closeDialog, label: 'Cancel'),
+            BiocentralSmallButton(onTap: closeDialog, label: 'Cancel', primary: false),
             BiocentralSmallButton(onTap: _confirmClose, label: 'Close project'),
           ],
         ),

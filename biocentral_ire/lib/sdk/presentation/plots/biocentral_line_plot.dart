@@ -2,14 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/style/biocentral_colors.dart';
+
 class BiocentralLinePlot extends StatelessWidget {
   final Map<String, List<double>> data;
-  final List<Color> colors;
+  final List<Color>? colors;
 
   const BiocentralLinePlot({
     required this.data,
     super.key,
-    this.colors = const [Colors.blue, Colors.orange],
+    this.colors,
   });
 
   @override
@@ -18,7 +20,12 @@ class BiocentralLinePlot extends StatelessWidget {
       builder: (context, constraints) {
         return CustomPaint(
           size: Size(constraints.maxWidth, constraints.maxHeight),
-          painter: _LinePlotPainter(data, colors),
+          painter: _LinePlotPainter(
+            data,
+            colors ?? context.bioColors.plotSeries,
+            Theme.of(context).textTheme.labelLarge ?? const TextStyle(),
+            Theme.of(context).colorScheme.onSurface,
+          ),
         );
       },
     );
@@ -30,9 +37,10 @@ class _LinePlotPainter extends CustomPainter {
 
   final Map<String, List<double>> data;
   final List<Color> colors;
-  final TextStyle plotTextStyle = const TextStyle(color: Colors.black, fontSize: 14, fontWeight: FontWeight.bold);
+  final TextStyle plotTextStyle;
+  final Color axisColor;
 
-  _LinePlotPainter(this.data, this.colors);
+  _LinePlotPainter(this.data, this.colors, this.plotTextStyle, this.axisColor);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -60,7 +68,7 @@ class _LinePlotPainter extends CustomPainter {
         maxEpoch,
         minValue,
         maxValue,
-        colors[data.keys.toList().indexOf(key)],
+        colors[data.keys.toList().indexOf(key) % colors.length],
       );
     });
 
@@ -117,7 +125,7 @@ class _LinePlotPainter extends CustomPainter {
 
   void drawAxes(Canvas canvas, Size size, Size plotSize, Offset plotOffset) {
     final Paint axesPaint = Paint()
-      ..color = Colors.black
+      ..color = axisColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
@@ -128,7 +136,7 @@ class _LinePlotPainter extends CustomPainter {
   void drawXAxisAnnotations(Canvas canvas, Size plotSize, Offset plotOffset, int maxEpoch) {
     final int xTickCount = 5;
     final Paint axesPaint = Paint()
-      ..color = Colors.black
+      ..color = axisColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
@@ -149,7 +157,7 @@ class _LinePlotPainter extends CustomPainter {
   void drawYAxisAnnotations(Canvas canvas, Size plotSize, Offset plotOffset, double minValue, double maxValue) {
     final int yTickCount = 5;
     final Paint axesPaint = Paint()
-      ..color = Colors.black
+      ..color = axisColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
@@ -197,7 +205,7 @@ class _LinePlotPainter extends CustomPainter {
         Offset(legendX, legendY + index * itemHeight),
         Offset(legendX + 30, legendY + index * itemHeight),
         Paint()
-          ..color = colors[index]
+          ..color = colors[index % colors.length]
           ..strokeWidth = 2,
       );
       final textPainter = TextPainter(
@@ -210,5 +218,6 @@ class _LinePlotPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  // Repaint only when the theme changes (e.g. light/dark toggle)
+  bool shouldRepaint(covariant _LinePlotPainter oldDelegate) => oldDelegate.axisColor != axisColor;
 }

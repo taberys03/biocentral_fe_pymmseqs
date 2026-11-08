@@ -85,7 +85,7 @@ class _PluginDialogState extends State<PluginDialog> with BiocentralDialogCloseM
                       onTap: () => biocentralPluginBloc.add(BiocentralPluginReloadEvent(_selectedPlugins, context)),
                       label: 'Apply changes',
                     ),
-                    BiocentralSmallButton(onTap: closeDialog, label: 'Close'),
+                    BiocentralSmallButton(onTap: closeDialog, label: 'Close', primary: false),
                   ],
                 ),
               ],

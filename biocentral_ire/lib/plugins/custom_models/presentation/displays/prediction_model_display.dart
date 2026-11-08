@@ -139,8 +139,8 @@ class _PredictionModelDisplayState extends State<PredictionModelDisplay> {
         : 'Your model has the following sanity check warnings:\n${sanityCheckWarnings.join('\n')}';
 
     final Icon sanityCheckIcon = sanityCheckWarnings.isEmpty
-        ? const Icon(Icons.check, color: Colors.green)
-        : const Icon(Icons.warning, color: Colors.red);
+        ? Icon(Icons.check, color: context.bioColors.success)
+        : Icon(Icons.warning, color: Theme.of(context).colorScheme.error);
 
     return BiocentralTooltip(message: tooltipMessage, child: sanityCheckIcon);
   }

@@ -2,6 +2,7 @@ import 'package:biocentral/sdk/model/column_wizard_abstract.dart';
 import 'package:biocentral/sdk/presentation/plots/biocentral_bar_plot.dart';
 import 'package:biocentral/sdk/presentation/plots/biocentral_histogram_kde_plot.dart';
 import 'package:biocentral/sdk/util/size_config.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 import 'package:biocentral/sdk/util/widget_util.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -43,8 +44,8 @@ class _ColumnWizardGenericDisplayState extends State<ColumnWizardGenericDisplay>
               mainAxisSize: MainAxisSize.min,
               children: [
                 descriptiveStatisticsCounterStats(),
-                SizedBox(
-                  width: SizeConfig.safeBlockHorizontal(context) * 5,
+                const SizedBox(
+                  width: BiocentralSpacing.xxxl,
                 ),
                 barDistributionPlot(),
               ],
@@ -54,8 +55,8 @@ class _ColumnWizardGenericDisplayState extends State<ColumnWizardGenericDisplay>
               mainAxisSize: MainAxisSize.min,
               children: [
                 descriptiveStatisticsNumericStats(),
-                SizedBox(
-                  width: SizeConfig.safeBlockHorizontal(context) * 5,
+                const SizedBox(
+                  width: BiocentralSpacing.xxxl,
                 ),
                 Builder(
                   builder: (context) {

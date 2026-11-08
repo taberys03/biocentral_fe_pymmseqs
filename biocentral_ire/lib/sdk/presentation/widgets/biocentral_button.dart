@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
+
 class BiocentralButton extends StatefulWidget {
   final void Function()? onTap;
   final IconData iconData;
@@ -28,35 +30,36 @@ class _BiocentralButtonState extends State<BiocentralButton> {
   }
 
   Widget buildButton(void Function()? onTap) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+      padding: const EdgeInsets.symmetric(horizontal: BiocentralSpacing.s, vertical: BiocentralSpacing.xs),
       child: ConstrainedBox(
         constraints: const BoxConstraints(
-          minWidth: 44.0,
-          maxWidth: 44.0,
-          minHeight: 44.0,
-          maxHeight: 44.0,
+          minWidth: BiocentralSizes.minTapTarget,
+          maxWidth: BiocentralSizes.minTapTarget,
+          minHeight: BiocentralSizes.minTapTarget,
+          maxHeight: BiocentralSizes.minTapTarget,
         ),
         child: Material(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8.0),
+            borderRadius: BorderRadius.circular(BiocentralRadius.m),
             side: BorderSide(
-              color: onTap == null ? Colors.grey.withOpacity(0.3) : Colors.transparent,
+              color: onTap == null ? colors.outlineVariant : Colors.transparent,
             ),
           ),
-          color: onTap == null ? Colors.grey.withOpacity(0.1) : Theme.of(context).primaryColor.withOpacity(0.9),
+          color: onTap == null ? colors.onSurface.withValues(alpha: 0.1) : colors.primary.withValues(alpha: 0.9),
           child: InkWell(
-            borderRadius: BorderRadius.circular(8.0),
-            splashColor: Colors.white.withOpacity(0.1),
-            highlightColor: Colors.white.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(BiocentralRadius.m),
+            splashColor: colors.onPrimary.withValues(alpha: 0.1),
+            highlightColor: colors.onPrimary.withValues(alpha: 0.1),
             onTap: onTap,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 Icon(
                   widget.iconData,
-                  size: 20.0,
-                  color: onTap == null ? Colors.red : Colors.white,
+                  size: BiocentralSizes.iconSize,
+                  color: onTap == null ? colors.error : colors.onPrimary,
                 ),
               ],
             ),

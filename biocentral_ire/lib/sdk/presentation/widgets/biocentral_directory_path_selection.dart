@@ -1,4 +1,4 @@
-import 'package:biocentral/sdk/util/size_config.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -25,7 +25,7 @@ class BiocentralDirectoryPathSelection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(left: SizeConfig.safeBlockHorizontal(context)),
+      padding: const EdgeInsets.only(left: BiocentralSpacing.m),
       child: Row(
         children: [
           Flexible(

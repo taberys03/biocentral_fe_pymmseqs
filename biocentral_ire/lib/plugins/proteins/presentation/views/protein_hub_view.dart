@@ -1,6 +1,6 @@
 import 'package:biocentral/plugins/proteins/presentation/views/protein_database_view.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_command_view.dart';
-import 'package:biocentral/sdk/util/size_config.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 import 'package:flutter/material.dart';
 
 import 'package:biocentral/plugins/proteins/presentation/views/protein_insights_view.dart';
@@ -37,7 +37,7 @@ class _ProteinHubViewState extends State<ProteinHubView> with AutomaticKeepAlive
                 ],
               ),
             ),
-            SizedBox(height: SizeConfig.safeBlockVertical(context) * 2),
+            const SizedBox(height: BiocentralSpacing.l),
             Flexible(
               flex: 5,
               child: TabBarView(

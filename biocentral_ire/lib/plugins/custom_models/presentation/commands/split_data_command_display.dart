@@ -526,11 +526,11 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
           ],
         ),
         if (_mode == SplitSetGenerationMode.subsplitExisting && _availableSourceSets.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 8.0),
+          Padding(
+            padding: const EdgeInsets.only(top: BiocentralSpacing.s),
             child: Text(
               'No existing set columns found in the database.',
-              style: TextStyle(color: Colors.orange),
+              style: TextStyle(color: context.bioColors.warning),
             ),
           ),
       ],
@@ -668,11 +668,11 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
           ],
         ),
         if (!hasClusters)
-          const Padding(
-            padding: EdgeInsets.only(top: 6.0),
+          Padding(
+            padding: const EdgeInsets.only(top: BiocentralSpacing.s),
             child: Text(
               'No cluster columns found. Run MMseqs2 in the Proteins tab first.',
-              style: TextStyle(color: Colors.orange, fontSize: 12),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.bioColors.warning),
             ),
           ),
       ],
@@ -723,9 +723,9 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
             });
           },
         ),
-        const Text(
+        Text(
           'MMseqs2 will cluster sequences before partitioning.',
-          style: TextStyle(fontSize: 12, color: Colors.grey),
+          style: BiocentralTypography.helper(context),
         ),
       ],
     );
@@ -855,24 +855,24 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     final seedHbiValues = _seedHbiValues(_seedScanResults, isNumeric);
 
     return Container(
-      margin: const EdgeInsets.only(top: 12.0),
-      padding: const EdgeInsets.all(12.0),
+      margin: const EdgeInsets.only(top: BiocentralSpacing.m),
+      padding: const EdgeInsets.all(BiocentralSpacing.m),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(10.0),
-        border: Border.all(color: Colors.blueGrey.shade200),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(BiocentralRadius.l),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.analytics_outlined, size: 18, color: Colors.blueGrey),
-              const SizedBox(width: 6),
-              const Expanded(
+              Icon(Icons.analytics_outlined, size: BiocentralSizes.iconSizeSmall, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              const SizedBox(width: BiocentralSpacing.s),
+              Expanded(
                 child: Text(
                   'Homology & Baseline Leakage',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  style: Theme.of(context).textTheme.titleSmall,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -884,14 +884,14 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
                 )
               else if (isSelected)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: BiocentralSpacing.s, vertical: BiocentralSpacing.xxs),
                   decoration: BoxDecoration(
-                    color: Colors.blueGrey.shade100,
-                    borderRadius: BorderRadius.circular(4),
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(BiocentralRadius.s),
                   ),
                   child: Text(
                     isNumeric ? 'RMSE' : 'Accuracy',
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.blueGrey.shade900),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSecondaryContainer),
                   ),
                 ),
             ],
@@ -927,9 +927,9 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
           ),
           if (_computedClusters != null && _computedClusters!.isNotEmpty) ...[
             const Divider(height: 20),
-            const Text(
+            Text(
               'Cluster Size Distribution',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.blueGrey),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
             _buildClusterHistogram(_computedClusters!),
@@ -938,7 +938,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
             const SizedBox(height: 8),
             Text(
               _hbiErrorMessage!,
-              style: const TextStyle(color: Colors.red, fontSize: 11),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ],
         ],
@@ -968,17 +968,17 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('${entry.value}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                Text('${entry.value}', style: Theme.of(context).textTheme.labelSmall),
                 const SizedBox(height: 2),
                 Container(
                   height: barHeight.clamp(4.0, 50.0),
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade400,
+                    color: context.bioColors.plotSeries.first,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(entry.key, style: const TextStyle(fontSize: 9, color: Colors.grey)),
+                Text(entry.key, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w400, color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ],
             ),
           ),
@@ -1002,24 +1002,22 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             Text(
               value,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: isPending ? Colors.orange.shade700 : Colors.black87,
-              ),
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: isPending ? context.bioColors.warning : null,
+                  ),
             ),
           ],
         ),
         const SizedBox(height: 1),
         Text(
           subtitle,
-          style: const TextStyle(fontSize: 9, color: Colors.grey),
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w400, color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -1069,9 +1067,9 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
             });
           },
         ),
-        const Text(
+        Text(
           'The split HBI is computed for each seed, and the seed closest to the median is used for the split.',
-          style: TextStyle(fontSize: 12, color: Colors.grey),
+          style: BiocentralTypography.helper(context),
         ),
       ],
     );
@@ -1102,7 +1100,9 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
                       height: barHeight,
                       margin: const EdgeInsets.symmetric(horizontal: 1.0),
                       decoration: BoxDecoration(
-                        color: entry.key == _seed ? Colors.orange.shade700 : Colors.blue.shade300,
+                        color: entry.key == _seed
+                            ? context.bioColors.plotSeries[1]
+                            : context.bioColors.plotSeries.first.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -1117,7 +1117,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
           'Seed $_seed ${isMedianSeed ? '(median)' : '(manually selected)'} of ${sorted.length} seeds, '
           'range ${_formatValue(minValue, isNumeric)} – ${_formatValue(sorted.last.value, isNumeric)}. '
           'Tap a bar to use another seed.',
-          style: const TextStyle(fontSize: 9, color: Colors.grey),
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w400, color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -1137,9 +1137,9 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
         totalN: _selectedSetColumn?.length,
         counts: displayedCounts,
         labels: [_subsplitSource!.name, _subsplitTarget!.name],
-        colors: const [
-          Colors.blue,
-          Colors.black,
+        colors: [
+          context.bioColors.trainingSet,
+          context.bioColors.validationSet,
         ],
         onChanged: (ratios) {
           setState(() {
@@ -1156,7 +1156,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
         totalN: _selectedDatabaseLength,
         counts: displayedCounts,
         labels: const ['Training', 'Validation', 'Test'],
-        colors: const [Colors.blue, Colors.black, Colors.blueGrey],
+        colors: [context.bioColors.trainingSet, context.bioColors.validationSet, context.bioColors.testSet],
         onChanged: (ratios) {
           setState(() {
             _splitRatio = SplitRatio.fromRecord(ratios);
@@ -1177,7 +1177,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
   }
 
   List<Widget> _buildSplitSizeHints(Map<SplitSet, int> counts, {required SplitSet testSet, required bool isSubsplit}) {
-    const hintStyle = TextStyle(fontSize: 12, color: Colors.grey);
+    final hintStyle = BiocentralTypography.helper(context);
     final isClusterSplit = _method != SplitSetGenerationMethod.random;
     final unitName = isClusterSplit ? 'cluster representatives' : 'sequences';
     final nUnits = counts.entries.where((entry) => entry.key.isPartition).fold(0, (sum, entry) => sum + entry.value);
@@ -1199,7 +1199,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
           child: Text(
             '${testSet.name} set: $nTest $unitName (${(nTest / max(nUnits, 1) * 100).round()}%), '
             'at least $_minTestSequences recommended for reliable evaluation.',
-            style: const TextStyle(color: Colors.orange, fontSize: 12),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.bioColors.warning),
           ),
         ),
       if (!isSubsplit)

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/style/biocentral_colors.dart';
+
 class BiocentralRatioSlider extends StatefulWidget {
   final double ratio1;
   final double? ratio2;
@@ -121,7 +123,7 @@ class _BiocentralRatioSliderState extends State<BiocentralRatioSlider> {
             return Expanded(
               flex: (ratioList[index] * 1000).toInt(),
               child: Container(
-                color: widget.colors?[index] ?? [Colors.blue, Colors.orange, Colors.green][index % 3],
+                color: widget.colors?[index] ?? context.bioColors.plotSeries[index % context.bioColors.plotSeries.length],
               ),
             );
           }),

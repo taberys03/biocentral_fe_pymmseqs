@@ -21,14 +21,14 @@ class _InfoDialogState extends State<InfoDialog> with BiocentralDialogCloseMixin
   Widget build(BuildContext context) {
     return BiocentralDialog(
       children: [
-        const Text(
+        Text(
           'Biocentral - Biomedical data, from lab to paper.',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.headlineMedium,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: BiocentralSpacing.xl),
         RichText(
-          text: const TextSpan(
-            children: [
+          text: TextSpan(
+            children: const [
               TextSpan(
                 text: 'Biocentral is an open-source, cutting-edge bioinformatics platform '
                     'designed to bridge the gap between the '
@@ -36,47 +36,43 @@ class _InfoDialogState extends State<InfoDialog> with BiocentralDialogCloseMixin
                     'in molecular biology and diagnostic medicine.\n',
               ),
             ],
-            style: TextStyle(color: Colors.black),
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: BiocentralSpacing.xl),
         Column(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.grey),
+            OutlinedButton.icon(
               onPressed: () {
                 launchUrlString('https://github.com/biocentral/biocentral');
               },
               icon: const Icon(SimpleIcons.github),
               label: const Text('GitHub Repository'),
             ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.grey),
+            const SizedBox(height: BiocentralSpacing.xl),
+            OutlinedButton.icon(
               onPressed: () {
                 launchUrlString('https://biocentral.cloud');
               },
               icon: const Icon(Icons.link),
               label: const Text('Biocentral Website'),
             ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.grey),
+            const SizedBox(height: BiocentralSpacing.xl),
+            OutlinedButton.icon(
               onPressed: () {
                 launchUrlString('https://github.com/biocentral/biocentral/blob/main/LICENSE');
               },
               icon: const Icon(Icons.file_present),
               label: const Text('License: GNU GPL v3.0'),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: BiocentralSpacing.xl),
             FutureBuilder<PackageInfo>(
               future: PackageInfo.fromPlatform(),
               builder: (context, snapshot) {
                 if (snapshot.hasData && snapshot.data != null) {
-                  return ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.grey),
+                  return OutlinedButton.icon(
                     onPressed: () {
                       showAboutDialog(
                         context: context,
@@ -91,8 +87,8 @@ class _InfoDialogState extends State<InfoDialog> with BiocentralDialogCloseMixin
                 return const CircularProgressIndicator();
               },
             ),
-            const SizedBox(height: 40),
-            BiocentralSmallButton(onTap: closeDialog, label: 'Close'),
+            const SizedBox(height: BiocentralSpacing.xxl),
+            BiocentralSmallButton(onTap: closeDialog, label: 'Close', primary: false),
           ],
         ),
       ],

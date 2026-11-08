@@ -80,7 +80,6 @@ abstract final class BiocentralComponentThemes {
 
   static IconButtonThemeData iconButton(ColorScheme c) => IconButtonThemeData(
         style: IconButton.styleFrom(
-          foregroundColor: c.onSurfaceVariant,
           minimumSize: const Size(BiocentralSizes.minTapTarget, BiocentralSizes.minTapTarget),
           iconSize: BiocentralSizes.iconSize,
           shape: _controlShape(),

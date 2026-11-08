@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/style/biocentral_colors.dart';
 import 'package:biocentral/sdk/util/logging.dart';
 
 @immutable
@@ -10,11 +11,11 @@ class BiocentralLogDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle? titleLogStyle = Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold);
+    final TextStyle? titleLogStyle = Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold);
     final Widget errorTile = log.error != null
         ? ExpansionTile(
             title: Text('Error', style: titleLogStyle),
-            children: [Text(log.error.toString(), style: Theme.of(context).textTheme.displaySmall)],
+            children: [Text(log.error.toString(), style: Theme.of(context).textTheme.bodySmall)],
           )
         : Container();
     final Widget stackTraceTile = log.stackTrace != null
@@ -40,21 +41,21 @@ class BiocentralLogDisplay extends StatelessWidget {
 
   TextStyle getTextStyleByLog(BiocentralLog log, BuildContext context) {
     return switch (log) {
-          BiocentralLogMessage() => Theme.of(context).textTheme.displaySmall?.copyWith(
-                color: Colors.green,
+          BiocentralLogMessage() => Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: context.bioColors.success,
                 fontWeight: FontWeight.bold,
               ),
-          BiocentralLogWarning() => Theme.of(context).textTheme.displaySmall?.copyWith(
-                color: Colors.orange,
+          BiocentralLogWarning() => Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: context.bioColors.warning,
                 fontWeight: FontWeight.bold,
               ),
-          BiocentralLogError() => Theme.of(context).textTheme.displaySmall?.copyWith(
-                color: Colors.red,
+          BiocentralLogError() => Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
                 fontWeight: FontWeight.bold,
               ),
         } ??
-        const TextStyle(
-          color: Colors.green,
+        TextStyle(
+          color: context.bioColors.success,
           fontWeight: FontWeight.bold,
         );
   }

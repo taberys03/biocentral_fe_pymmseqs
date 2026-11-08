@@ -37,6 +37,7 @@ class _WikiDialogState extends State<WikiDialog> with BiocentralDialogCloseMixin
     return BlocBuilder<WikiBloc, WikiState>(
       builder: (context, state) {
         return BiocentralDialog(
+          size: BiocentralDialogSize.large,
           children: [
             Column(
               mainAxisSize: MainAxisSize.min,
@@ -107,12 +108,12 @@ class _WikiDialogState extends State<WikiDialog> with BiocentralDialogCloseMixin
       width: SizeConfig.screenWidth(context) * 0.8,
       child: SingleChildScrollView(
         child: Container(
-          decoration: const BoxDecoration(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-            color: Colors.grey,
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.all(Radius.circular(BiocentralRadius.l)),
+            color: Theme.of(context).colorScheme.surfaceContainer,
           ),
           child: Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding: const EdgeInsets.all(BiocentralSpacing.s),
             child: MarkdownBody(
               data: _selectedDoc ?? '',
             ),

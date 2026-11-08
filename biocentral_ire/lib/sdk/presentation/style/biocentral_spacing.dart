@@ -49,6 +49,15 @@ abstract final class BiocentralSizes {
   static const double iconSize = 20;
   static const double iconSizeSmall = 16;
 
+  /// Animated logo of the status indicator (inline, e.g. in command cards).
+  static const double statusLogo = 40;
+
+  /// Animated logo on the "Loading project" screen.
+  static const double statusLogoLarge = 96;
+
+  /// Height of table rows (e.g. metrics table).
+  static const double tableRowHeight = 44;
+
   static const double borderWidth = 1;
   static const double focusBorderWidth = 2;
 

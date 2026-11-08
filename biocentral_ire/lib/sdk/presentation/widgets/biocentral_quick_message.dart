@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'package:biocentral/sdk/util/size_config.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 
 class BiocentralQuickMessage extends StatefulWidget {
   final String message;
@@ -59,7 +59,7 @@ class _BiocentralQuickMessageState extends State<BiocentralQuickMessage> {
               opacity: snapshot.hasData ? snapshot.data! : 0.0,
               onEnd: widget.callback(),
               child: Padding(
-                padding: EdgeInsets.only(left: SizeConfig.safeBlockHorizontal(context)),
+                padding: const EdgeInsets.only(left: BiocentralSpacing.m),
                 child: Text(widget.message, style: Theme.of(context).textTheme.labelSmall),
               ),
             );

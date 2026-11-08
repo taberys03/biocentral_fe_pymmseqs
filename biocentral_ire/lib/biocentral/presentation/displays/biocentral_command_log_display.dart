@@ -63,7 +63,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
                       return Column(
                         children: [
                           buildCommandLogDisplay(log),
-                          if (buildArrow) const Icon(Icons.arrow_downward_rounded, color: Colors.white),
+                          if (buildArrow) const Icon(Icons.arrow_downward_rounded),
                         ],
                       );
                     } else {
@@ -81,11 +81,11 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
 
   Widget buildCommandLogDisplay(BiocentralCommandLog log) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2.0),
+      padding: const EdgeInsets.symmetric(vertical: BiocentralSpacing.xxs),
       child: Card(
         child: ExpansionTile(
           leading: getIconByCommandType(log),
-          title: Text(log.commandName, style: Theme.of(context).textTheme.displaySmall),
+          title: Text(log.commandName, style: Theme.of(context).textTheme.titleSmall),
           children: [
             buildCommandConfigTile(log.commandConfig),
             buildMetaDataTile(log.metaData),
@@ -107,14 +107,14 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
     final log = commandState.currentCommandLog!;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2.0),
+      padding: const EdgeInsets.symmetric(vertical: BiocentralSpacing.xxs),
       child: FadeScaleOnce(
         key: ValueKey(log.toString().hashCode), // Unique key ensures animation plays for each new log
         child: Card(
           child: ExpansionTile(
             leading: buildOperatingIcon(log),
             initiallyExpanded: true,
-            title: Text(log.commandName, style: Theme.of(context).textTheme.displaySmall),
+            title: Text(log.commandName, style: Theme.of(context).textTheme.titleSmall),
             children: [
               buildCommandConfigTile(log.commandConfig),
               buildMetaDataTile(log.metaData),
@@ -136,15 +136,15 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
         children: [
           const CircularProgressIndicator(value: 1.0),
           Container(
-            width: 20,
-            height: 20,
-            decoration: const BoxDecoration(
-              color: Colors.green,
+            width: BiocentralSizes.iconSize,
+            height: BiocentralSizes.iconSize,
+            decoration: BoxDecoration(
+              color: context.bioColors.success,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.check,
-              color: Colors.white,
+              color: context.bioColors.onSuccess,
               size: 14,
             ),
           ),
@@ -178,7 +178,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
 
   Widget buildCommandConfigTile(Map<String, dynamic> commandConfig) {
     return ExpansionTile(
-      title: Text('Command Config', style: Theme.of(context).textTheme.displaySmall),
+      title: Text('Command Config', style: Theme.of(context).textTheme.labelLarge),
       children: [
         Table(
           children: commandConfig.entries
@@ -205,22 +205,22 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
         final percentageValue = percentage.toInt();
         if (percentageValue == 0) {
           icon = Icons.play_arrow;
-          iconColor = Colors.green;
+          iconColor = context.bioColors.success;
         } else if (percentageValue == 100) {
           icon = Icons.check_circle;
-          iconColor = Colors.green;
+          iconColor = context.bioColors.success;
         }
 
         progressItems.add(
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 16.0),
+            padding: const EdgeInsets.symmetric(vertical: BiocentralSpacing.xs, horizontal: BiocentralSpacing.l),
             child: Row(
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 16, color: iconColor),
-                  const SizedBox(width: 8),
+                  Icon(icon, size: BiocentralSizes.iconSizeSmall, color: iconColor),
+                  const SizedBox(width: BiocentralSpacing.s),
                 ] else
-                  const SizedBox(width: 24),
+                  const SizedBox(width: BiocentralSpacing.xl),
                 SizedBox(
                   width: 60,
                   child: Text('$percentageValue%', style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -247,34 +247,34 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
     final additionalMetadata = additionalMetadataEntries
         .map((entry) => TableRow(children: [
               Padding(
-                padding: const EdgeInsets.all(4.0),
+                padding: const EdgeInsets.all(BiocentralSpacing.xs),
                 child: Text(entry.key),
               ),
               Padding(
-                padding: const EdgeInsets.all(4.0),
+                padding: const EdgeInsets.all(BiocentralSpacing.xs),
                 child: Text(entry.value),
               ),
             ]))
         .toList();
 
     return ExpansionTile(
-      title: Text('Meta Data', style: Theme.of(context).textTheme.displaySmall),
+      title: Text('Meta Data', style: Theme.of(context).textTheme.labelLarge),
       children: [
         if (additionalMetadata.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding: const EdgeInsets.all(BiocentralSpacing.s),
             child: Table(children: additionalMetadata),
           ),
         if (additionalMetadata.isNotEmpty) const Divider(),
         if (progressItems.isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 6.0),
+            padding: const EdgeInsets.symmetric(vertical: BiocentralSpacing.s, horizontal: BiocentralSpacing.s),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Command Progress:'),
                 const SizedBox(
-                  height: 8,
+                  height: BiocentralSpacing.s,
                 ),
                 ...progressItems
               ],
@@ -290,7 +290,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
       return Container();
     }
     return ExpansionTile(
-      title: Text('Result Data', style: Theme.of(context).textTheme.displaySmall),
+      title: Text('Result Data', style: Theme.of(context).textTheme.labelLarge),
       children: [
         Table(
           children: result
@@ -305,13 +305,10 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
 
   Widget buildResultVisualization(BiocentralCommandState commandState) {
     return Padding(
-      padding: const EdgeInsets.only(top: 16.0, bottom: 8.0),
+      padding: const EdgeInsets.only(top: BiocentralSpacing.l, bottom: BiocentralSpacing.s),
       child: InputDecorator(
-        decoration: InputDecoration(
+        decoration: const InputDecoration(
           labelText: 'Inspect Result',
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10.0),
-          ),
         ),
         child: commandState.visualizeResult!(commandState.currentCommandLog!),
       ),
@@ -321,19 +318,18 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
   Widget buildResultDecision(BiocentralCommandBloc commandBloc, BiocentralCommandLog log) {
     final discardButton = BiocentralTooltip(
       message: 'Discard result (nothing has changed in your database)',
-      child: ElevatedButton.icon(
+      child: OutlinedButton.icon(
         onPressed: () {
           commandBloc.add(BiocentralCommandDiscardResultEvent());
           setState(() {
             _hasOperatingLog = false;
           });
         },
-        icon: const Icon(Icons.not_interested, color: Colors.white),
+        icon: const Icon(Icons.not_interested),
         label: const Text('Discard'),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.red,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.error,
+          side: BorderSide(color: Theme.of(context).colorScheme.error),
         ),
       ),
     );
@@ -349,18 +345,17 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
       children: [
         BiocentralTooltip(
           message: 'Accept result and sync to database',
-          child: ElevatedButton.icon(
+          child: FilledButton.icon(
             onPressed: () => commandBloc.add(BiocentralCommandAcceptResultEvent()),
-            icon: const Icon(Icons.check, color: Colors.white),
+            icon: const Icon(Icons.check),
             label: const Text('Accept'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.green,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.bioColors.success,
+              foregroundColor: context.bioColors.onSuccess,
             ),
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: BiocentralSpacing.l),
         discardButton,
       ],
     );

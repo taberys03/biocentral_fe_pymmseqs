@@ -67,9 +67,9 @@ class _NestedTooltipWidgetState extends State<NestedTooltipWidget> {
             constraints: const BoxConstraints(maxWidth: 300),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.grey[900],
+              color: Theme.of(context).colorScheme.inverseSurface,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.grey[700]!),
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -81,9 +81,9 @@ class _NestedTooltipWidgetState extends State<NestedTooltipWidget> {
                     Expanded(
                       child: Text(
                         key,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onInverseSurface,
                         ),
                       ),
                     ),
@@ -92,10 +92,10 @@ class _NestedTooltipWidgetState extends State<NestedTooltipWidget> {
                         overlayEntry.remove();
                         _activeTooltips.remove(overlayEntry);
                       },
-                      child: const Icon(
+                      child: Icon(
                         Icons.close,
                         size: 16,
-                        color: Colors.white70,
+                        color: Theme.of(context).colorScheme.onInverseSurface.withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -127,7 +127,7 @@ class _NestedTooltipWidgetState extends State<NestedTooltipWidget> {
         spans.add(
           TextSpan(
             text: content.substring(lastIndex, match.start),
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: Theme.of(context).colorScheme.onInverseSurface),
           ),
         );
       }
@@ -137,10 +137,10 @@ class _NestedTooltipWidgetState extends State<NestedTooltipWidget> {
       spans.add(
         TextSpan(
           text: key,
-          style: const TextStyle(
-            color: Colors.blue,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.inversePrimary,
             decoration: TextDecoration.underline,
-            decorationColor: Colors.blue,
+            decorationColor: Theme.of(context).colorScheme.inversePrimary,
           ),
           recognizer: TapGestureRecognizer()
             ..onTap = () {
@@ -159,7 +159,7 @@ class _NestedTooltipWidgetState extends State<NestedTooltipWidget> {
       spans.add(
         TextSpan(
           text: content.substring(lastIndex),
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: Theme.of(context).colorScheme.onInverseSurface),
         ),
       );
     }
@@ -191,9 +191,9 @@ class _NestedTooltipWidgetState extends State<NestedTooltipWidget> {
         TextSpan(
           text: key,
           style: (widget.textStyle ?? const TextStyle()).copyWith(
-            color: Colors.blue,
+            color: Theme.of(context).colorScheme.primary,
             decoration: TextDecoration.underline,
-            decorationColor: Colors.blue,
+            decorationColor: Theme.of(context).colorScheme.primary,
           ),
           recognizer: TapGestureRecognizer()
             ..onTap = () {

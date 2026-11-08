@@ -47,7 +47,7 @@ class _ProteinInsightsViewState extends State<ProteinInsightsView> {
         return Column(
           children: [
             Flexible(child: buildColumnSelection(columnWizardBloc, state)),
-            SizedBox(height: SizeConfig.safeBlockVertical(context) * 2),
+            const SizedBox(height: BiocentralSpacing.l),
             Expanded(flex: 5, child: buildColumnWizardDisplay(state)),
             Flexible(child: buildColumnWizardOperationSelection(columnWizardBloc, state)),
             Flexible(child: buildColumnWizardOperationDisplay(columnWizardBloc, state)),
@@ -100,12 +100,12 @@ class _ProteinInsightsViewState extends State<ProteinInsightsView> {
                         ...(operation?.getConfigMap() ?? {}).entries.map(
                               (entry) => Text(
                                 '${entry.key.capitalize()}: ${entry.value}',
-                                style: Theme.of(context).textTheme.displaySmall?.copyWith(fontStyle: FontStyle.italic),
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
                               ),
                             ),
                         const Padding(
-                          padding: EdgeInsets.all(8.0),
-                          child: Icon(Icons.arrow_downward, color: Colors.white),
+                          padding: EdgeInsets.all(BiocentralSpacing.s),
+                          child: Icon(Icons.arrow_downward),
                         ),
                       ],
                     ),

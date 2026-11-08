@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/style/biocentral_colors.dart';
+
 class BiocentralHistogramKDEPlot extends StatelessWidget {
   final List<double> data;
   final int bins;
@@ -20,7 +22,14 @@ class BiocentralHistogramKDEPlot extends StatelessWidget {
       builder: (context, constraints) {
         return CustomPaint(
           size: Size(constraints.maxWidth, constraints.maxHeight),
-          painter: _HistogramKDEPainter(data, bins, bandwidth),
+          painter: _HistogramKDEPainter(
+            data,
+            bins,
+            bandwidth,
+            Theme.of(context).textTheme.labelLarge ?? const TextStyle(),
+            Theme.of(context).colorScheme.onSurface,
+            context.bioColors.plotSeries,
+          ),
         );
       },
     );
@@ -31,12 +40,18 @@ class _HistogramKDEPainter extends CustomPainter {
   final List<double> data;
   final int bins;
   final double bandwidth;
-  final TextStyle plotTextStyle = const TextStyle(color: Colors.black, fontSize: 14, fontWeight: FontWeight.bold);
+  final TextStyle plotTextStyle;
+  final Color axisColor;
 
-  final colorKDE = Colors.orange;
-  final colorNormalDist = Colors.black;
+  /// [0] histogram, [1] KDE, [3] mean / std dev
+  final List<Color> seriesColors;
 
-  _HistogramKDEPainter(this.data, this.bins, this.bandwidth);
+  Color get colorHistogram => seriesColors[0];
+  Color get colorKDE => seriesColors[1 % seriesColors.length];
+  Color get colorMean => seriesColors[3 % seriesColors.length];
+  Color get colorNormalDist => axisColor;
+
+  _HistogramKDEPainter(this.data, this.bins, this.bandwidth, this.plotTextStyle, this.axisColor, this.seriesColors);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -85,7 +100,7 @@ class _HistogramKDEPainter extends CustomPainter {
 
     // Draw histogram
     final Paint histogramPaint = Paint()
-      ..color = Colors.blue
+      ..color = colorHistogram
       ..style = PaintingStyle.fill;
 
     for (int i = 0; i < bins; i++) {
@@ -125,7 +140,7 @@ class _HistogramKDEPainter extends CustomPainter {
 
     // Draw axes
     final Paint axesPaint = Paint()
-      ..color = Colors.black
+      ..color = axisColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
@@ -233,7 +248,7 @@ class _HistogramKDEPainter extends CustomPainter {
     double stdDev,
   ) {
     final Paint meanPaint = Paint()
-      ..color = Colors.purple
+      ..color = colorMean
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
@@ -254,14 +269,14 @@ class _HistogramKDEPainter extends CustomPainter {
 
     // Add labels
     final TextPainter meanPainter = TextPainter(
-      text: TextSpan(text: 'Mean', style: plotTextStyle.copyWith(color: Colors.purple)),
+      text: TextSpan(text: 'Mean', style: plotTextStyle.copyWith(color: colorMean)),
       textDirection: TextDirection.ltr,
     );
     meanPainter.layout();
     meanPainter.paint(canvas, Offset(meanX - meanPainter.width / 2, plotOffset.dy - 17.5));
 
     final TextPainter stdDevPainter = TextPainter(
-      text: TextSpan(text: '±1 StdDev', style: plotTextStyle.copyWith(color: Colors.purple)),
+      text: TextSpan(text: '±1 StdDev', style: plotTextStyle.copyWith(color: colorMean)),
       textDirection: TextDirection.ltr,
     );
     stdDevPainter.layout();
@@ -308,7 +323,8 @@ class _HistogramKDEPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  // Repaint only when the theme changes (e.g. light/dark toggle)
+  bool shouldRepaint(covariant _HistogramKDEPainter oldDelegate) => oldDelegate.axisColor != axisColor;
 }
 
 class _Point {

@@ -2,7 +2,7 @@ import 'package:biocentral/plugins/active_learning/bloc/al_hub_bloc.dart';
 import 'package:biocentral/plugins/active_learning/presentation/views/al_iteration_result_view.dart';
 import 'package:biocentral/sdk/presentation/style/biocentral_style.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_command_view.dart';
-import 'package:biocentral/sdk/util/size_config.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -39,7 +39,7 @@ class _ALHubViewState extends State<ALHubView> with AutomaticKeepAliveClientMixi
               buildWhen: (previous, current) => previous.datasetChangeStatus != current.datasetChangeStatus,
               builder: (context, state) => _buildDatasetChangeBanner(state),
             ),
-            SizedBox(height: SizeConfig.safeBlockVertical(context) * 2),
+            const SizedBox(height: BiocentralSpacing.l),
             Flexible(
               flex: 5,
               child: TabBarView(

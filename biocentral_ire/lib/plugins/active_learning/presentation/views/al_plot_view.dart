@@ -118,8 +118,8 @@ class ALPlotView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      _buildScatterPlot(),
-                      _buildColorLegend(),
+                      _buildScatterPlot(context),
+                      _buildColorLegend(context),
                     ],
                   ),
                 ),
@@ -131,13 +131,13 @@ class ALPlotView extends StatelessWidget {
     );
   }
 
-  Widget _buildScatterPlot() {
+  Widget _buildScatterPlot(BuildContext context) {
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: ScatterChart(
           ScatterChartData(
-            titlesData: _buildTitlesData(),
+            titlesData: _buildTitlesData(context),
             gridData: const FlGridData(),
             scatterSpots: getData(_suggestedResults),
             minX: 0,
@@ -145,7 +145,7 @@ class ALPlotView extends StatelessWidget {
             minY: minMaxValues.getMinY,
             maxY: minMaxValues.getMaxY,
             borderData: FlBorderData(show: true),
-            scatterTouchData: _buildTouchData(),
+            scatterTouchData: _buildTouchData(context),
           ),
         ),
       ),
@@ -153,7 +153,7 @@ class ALPlotView extends StatelessWidget {
   }
 
   /// Builds the color legend showing the score range
-  Widget _buildColorLegend() {
+  Widget _buildColorLegend(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 64),
       width: 100,
@@ -176,16 +176,16 @@ class ALPlotView extends StatelessWidget {
             children: [
               Text(
                 minMaxValues.maxY.toStringAsFixed(Constants.maxDoublePrecision),
-                style: const TextStyle(fontSize: 14),
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
               Text(
                 (minMaxValues.maxY - (minMaxValues.maxY - minMaxValues.minY) / 2)
                     .toStringAsFixed(Constants.maxDoublePrecision),
-                style: const TextStyle(fontSize: 14),
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
               Text(
                 minMaxValues.minY.toStringAsFixed(Constants.maxDoublePrecision),
-                style: const TextStyle(fontSize: 14),
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
             ],
           ),
@@ -195,18 +195,18 @@ class ALPlotView extends StatelessWidget {
   }
 
   /// Builds the chart titles and axis labels
-  FlTitlesData _buildTitlesData() {
+  FlTitlesData _buildTitlesData(BuildContext context) {
     return FlTitlesData(
       rightTitles: AxisTitles(
         axisNameWidget: Text(
           yLabel,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.labelMedium,
         ),
       ),
       topTitles: AxisTitles(
         axisNameWidget: Text(
           xLabel,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.labelMedium,
         ),
       ),
       leftTitles: AxisTitles(
@@ -216,7 +216,7 @@ class ALPlotView extends StatelessWidget {
           getTitlesWidget: (value, meta) {
             return Text(
               value.toStringAsFixed(Constants.maxDoublePrecision),
-              style: const TextStyle(fontSize: 12),
+              style: Theme.of(context).textTheme.bodySmall,
             );
           },
         ),
@@ -235,7 +235,7 @@ class ALPlotView extends StatelessWidget {
               quarterTurns: 3,
               child: Text(
                 _suggestedResults[index - 1].entityId,
-                style: const TextStyle(fontSize: 12),
+                style: Theme.of(context).textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
             );
@@ -246,7 +246,7 @@ class ALPlotView extends StatelessWidget {
   }
 
   /// Builds the touch interaction data for the scatter plot
-  ScatterTouchData _buildTouchData() {
+  ScatterTouchData _buildTouchData(BuildContext context) {
     return ScatterTouchData(
       touchTooltipData: ScatterTouchTooltipData(
         getTooltipColor: (_) => BiocentralStyle.alTooltipBackground,
@@ -254,7 +254,7 @@ class ALPlotView extends StatelessWidget {
           return ScatterTooltipItem(
             '${_suggestedResults[touchedSpot.x.toInt() - 1].entityId}\n '
             'Score: ${touchedSpot.y.toStringAsFixed(Constants.maxDoublePrecision)}',
-            textStyle: const TextStyle(color: BiocentralStyle.alTooltipTextColor, fontSize: 10),
+            textStyle: (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(color: BiocentralStyle.alTooltipTextColor),
           );
         },
       ),
@@ -380,8 +380,8 @@ class _ALCombinedPlotView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      Expanded(child: _buildCombinedScatterPlot(spots, spotInfo)),
-                      _buildIterationLegend(),
+                      Expanded(child: _buildCombinedScatterPlot(context, spots, spotInfo)),
+                      _buildIterationLegend(context),
                     ],
                   ),
                 ),
@@ -394,6 +394,7 @@ class _ALCombinedPlotView extends StatelessWidget {
   }
 
   Widget _buildCombinedScatterPlot(
+    BuildContext context,
     List<ScatterSpot> spots,
     List<(int, String, double)> spotInfo,
   ) {
@@ -401,7 +402,7 @@ class _ALCombinedPlotView extends StatelessWidget {
       padding: const EdgeInsets.all(16.0),
       child: ScatterChart(
         ScatterChartData(
-          titlesData: _buildCombinedTitlesData(spotInfo),
+          titlesData: _buildCombinedTitlesData(context, spotInfo),
           gridData: const FlGridData(),
           scatterSpots: spots,
           minX: 0,
@@ -409,32 +410,32 @@ class _ALCombinedPlotView extends StatelessWidget {
           minY: minMaxValues.getMinY,
           maxY: minMaxValues.getMaxY,
           borderData: FlBorderData(show: true),
-          scatterTouchData: _buildCombinedTouchData(spotInfo),
+          scatterTouchData: _buildCombinedTouchData(context, spotInfo),
         ),
       ),
     );
   }
 
-  FlTitlesData _buildCombinedTitlesData(List<(int, String, double)> spotInfo) {
+  FlTitlesData _buildCombinedTitlesData(BuildContext context, List<(int, String, double)> spotInfo) {
     return FlTitlesData(
       rightTitles: const AxisTitles(),
-      topTitles: const AxisTitles(
+      topTitles: AxisTitles(
         axisNameWidget: Text(
           'All Iterations',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.labelMedium,
         ),
       ),
       leftTitles: AxisTitles(
         axisNameWidget: Align(
           alignment: Alignment.bottomCenter,
-          child: Text(yLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          child: Text(yLabel, style: Theme.of(context).textTheme.labelMedium),
         ),
         sideTitles: SideTitles(
           showTitles: true,
           reservedSize: 50,
           getTitlesWidget: (value, meta) => Text(
             value.toStringAsFixed(Constants.maxDoublePrecision),
-            style: const TextStyle(fontSize: 12),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
       ),
@@ -450,7 +451,7 @@ class _ALCombinedPlotView extends StatelessWidget {
               quarterTurns: 3,
               child: Text(
                 spotInfo[index - 1].$2,
-                style: const TextStyle(fontSize: 12),
+                style: Theme.of(context).textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
             );
@@ -460,7 +461,7 @@ class _ALCombinedPlotView extends StatelessWidget {
     );
   }
 
-  ScatterTouchData _buildCombinedTouchData(List<(int, String, double)> spotInfo) {
+  ScatterTouchData _buildCombinedTouchData(BuildContext context, List<(int, String, double)> spotInfo) {
     return ScatterTouchData(
       touchTooltipData: ScatterTouchTooltipData(
         getTooltipColor: (_) => BiocentralStyle.alTooltipBackground,
@@ -470,7 +471,7 @@ class _ALCombinedPlotView extends StatelessWidget {
           final (iteration, entityId, score) = spotInfo[index];
           return ScatterTooltipItem(
             'Iteration $iteration\n$entityId\nScore: ${score.toStringAsFixed(Constants.maxDoublePrecision)}',
-            textStyle: const TextStyle(color: BiocentralStyle.alTooltipTextColor, fontSize: 10),
+            textStyle: (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(color: BiocentralStyle.alTooltipTextColor),
           );
         },
       ),
@@ -478,7 +479,7 @@ class _ALCombinedPlotView extends StatelessWidget {
     );
   }
 
-  Widget _buildIterationLegend() {
+  Widget _buildIterationLegend(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       width: 120,
@@ -498,7 +499,7 @@ class _ALCombinedPlotView extends StatelessWidget {
                   decoration: BoxDecoration(shape: BoxShape.circle, color: color),
                 ),
                 const SizedBox(width: 8),
-                Text('Iteration $iteration', style: const TextStyle(fontSize: 12)),
+                Text('Iteration $iteration', style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
           );

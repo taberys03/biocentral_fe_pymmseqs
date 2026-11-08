@@ -62,11 +62,13 @@ class _BiocentralLoadProjectViewState extends State<BiocentralLoadProjectView> {
                     height: 10,
                   ),
                   SizedBox(
-                    width: SizeConfig.screenWidth(context) * 0.2,
-                    height: SizeConfig.screenHeight(context) * 0.2,
+                    // Logo takes 1/3 of the row (flex 1 vs. flex 2 for the text), plus the gap
+                    width: BiocentralSizes.statusLogoLarge * 3 + BiocentralSpacing.m,
+                    height: BiocentralSizes.statusLogoLarge,
                     child: BiocentralStatusIndicator(
                       metaData: state.metaData,
                       center: true,
+                      logoSize: BiocentralSizes.statusLogoLarge,
                     ),
                   ),
                 ],

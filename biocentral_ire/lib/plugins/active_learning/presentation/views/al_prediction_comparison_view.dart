@@ -103,7 +103,7 @@ class ALPredictionComparisonView extends StatelessWidget {
                       height: 500,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 35, 16, 24),
-                        child: LineChart(_buildChartData(data)),
+                        child: LineChart(_buildChartData(context, data)),
                       ),
                     ),
                     Padding(
@@ -113,11 +113,11 @@ class ALPredictionComparisonView extends StatelessWidget {
                         children: [
                           _legendDot(BiocentralStyle.alPredictionLineColor),
                           const SizedBox(width: 4),
-                          const Text('Prediction', style: TextStyle(fontSize: 12)),
+                          Text('Prediction', style: Theme.of(context).textTheme.bodySmall),
                           const SizedBox(width: 16),
                           _legendDot(BiocentralStyle.alExperimentalLineColor),
                           const SizedBox(width: 4),
-                          const Text('Experiment', style: TextStyle(fontSize: 12)),
+                          Text('Experiment', style: Theme.of(context).textTheme.bodySmall),
                         ],
                       ),
                     ),
@@ -139,7 +139,7 @@ class ALPredictionComparisonView extends StatelessWidget {
     );
   }
 
-  LineChartData _buildChartData(List<(ActiveLearningResult, double, double)> data) {
+  LineChartData _buildChartData(BuildContext context, List<(ActiveLearningResult, double, double)> data) {
     double minY = double.infinity;
     double maxY = double.negativeInfinity;
     for (final (_, pred, exp) in data) {
@@ -189,27 +189,27 @@ class ALPredictionComparisonView extends StatelessWidget {
       minY: minY - padding,
       maxY: maxY + padding,
       lineBarsData: allSeries,
-      titlesData: _buildTitlesData(data),
+      titlesData: _buildTitlesData(context, data),
       borderData: FlBorderData(show: true),
-      lineTouchData: _buildTouchData(data, predictionSeries, experimentalSeries),
+      lineTouchData: _buildTouchData(context, data, predictionSeries, experimentalSeries),
     );
   }
 
-  FlTitlesData _buildTitlesData(List<(ActiveLearningResult, double, double)> data) {
+  FlTitlesData _buildTitlesData(BuildContext context, List<(ActiveLearningResult, double, double)> data) {
     return FlTitlesData(
       rightTitles: const AxisTitles(),
       topTitles: const AxisTitles(sideTitles: SideTitles(reservedSize: 40)),
       leftTitles: AxisTitles(
         axisNameWidget: Align(
           alignment: Alignment.bottomCenter,
-          child: Text(yLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          child: Text(yLabel, style: Theme.of(context).textTheme.labelMedium),
         ),
         sideTitles: SideTitles(
           showTitles: true,
           reservedSize: 50,
           getTitlesWidget: (value, meta) => Text(
             value.toStringAsFixed(Constants.maxDoublePrecision),
-            style: const TextStyle(fontSize: 11),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
       ),
@@ -225,7 +225,7 @@ class ALPredictionComparisonView extends StatelessWidget {
               quarterTurns: 3,
               child: Text(
                 data[index - 1].$1.entityId,
-                style: const TextStyle(fontSize: 11),
+                style: Theme.of(context).textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
             );
@@ -236,6 +236,7 @@ class ALPredictionComparisonView extends StatelessWidget {
   }
 
   LineTouchData _buildTouchData(
+    BuildContext context,
     List<(ActiveLearningResult, double, double)> data,
     LineChartBarData predictionSeries,
     LineChartBarData experimentalSeries,
@@ -271,7 +272,7 @@ class ALPredictionComparisonView extends StatelessWidget {
               'Prediction: ${prediction.toStringAsFixed(Constants.maxDoublePrecision)}\n'
               'Experiment: ${experimental.toStringAsFixed(Constants.maxDoublePrecision)}\n'
               'Δ: $sign${delta.toStringAsFixed(Constants.maxDoublePrecision)}',
-              const TextStyle(color: BiocentralStyle.alTooltipTextColor, fontSize: 10),
+              (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(color: BiocentralStyle.alTooltipTextColor),
             );
           }).toList();
         },

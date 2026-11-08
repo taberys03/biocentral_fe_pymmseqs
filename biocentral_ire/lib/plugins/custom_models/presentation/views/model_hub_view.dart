@@ -62,7 +62,7 @@ class _ModelHubViewState extends State<ModelHubView> with AutomaticKeepAliveClie
                 ],
               ),
             ),
-            SizedBox(height: SizeConfig.safeBlockVertical(context) * 2),
+            const SizedBox(height: BiocentralSpacing.l),
             Flexible(
               flex: 5,
               child: TabBarView(

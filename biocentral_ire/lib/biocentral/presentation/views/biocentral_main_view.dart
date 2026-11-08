@@ -316,7 +316,6 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
                 builder: (context, state) {
                   return Switch(
                     value: state.isDarkMode,
-                    activeThumbColor: Theme.of(context).secondaryHeaderColor,
                     onChanged: (value) {
                       context.read<ThemeBloc>().add(ToggleThemeEvent(value));
                     },
@@ -332,7 +331,7 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
                         return Icon(
                           Icons.light_mode,
                           size: 16,
-                          color: Theme.of(context).primaryColor,
+                          color: Theme.of(context).colorScheme.primary,
                         );
                       },
                     ),

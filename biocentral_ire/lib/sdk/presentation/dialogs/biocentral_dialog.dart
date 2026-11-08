@@ -1,12 +1,16 @@
-import 'package:biocentral/sdk/util/size_config.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 import 'package:biocentral/sdk/util/widget_util.dart';
 import 'package:flutter/material.dart';
 
+/// small: max 480 px wide, medium: max 720 px wide,
+/// large: 80 % of the window width (for wiki/tutorial content).
+enum BiocentralDialogSize { small, medium, large }
+
 class BiocentralDialog extends StatefulWidget {
-  final bool small;
+  final BiocentralDialogSize size;
   final List<Widget> children;
 
-  const BiocentralDialog({required this.children, super.key, this.small = false});
+  const BiocentralDialog({required this.children, super.key, this.size = BiocentralDialogSize.medium});
 
   @override
   State<BiocentralDialog> createState() => _BiocentralDialogState();
@@ -30,8 +34,14 @@ class _BiocentralDialogState extends State<BiocentralDialog> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    // TODO Small does not work yet
-    final double sizeFactor = widget.small ? 0.4 : 0.8;
+    final Size windowSize = MediaQuery.sizeOf(context);
+    final double maxWidth = switch (widget.size) {
+      BiocentralDialogSize.small => 480,
+      BiocentralDialogSize.medium => 720,
+      BiocentralDialogSize.large => windowSize.width * 0.8,
+    };
+    // Large dialogs keep their width, small and medium ones fit their content
+    final double minWidth = widget.size == BiocentralDialogSize.large ? maxWidth : 0;
 
     return AnimatedBuilder(
       animation: _fadeInAnimation,
@@ -39,20 +49,20 @@ class _BiocentralDialogState extends State<BiocentralDialog> with SingleTickerPr
         return Opacity(
           opacity: _fadeInAnimation.value,
           child: Dialog(
-            backgroundColor: Theme.of(context).colorScheme.secondary,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30.0)),
-            child: Center(
-              child: SizedBox(
-                width: SizeConfig.screenWidth(context) * sizeFactor,
-                height: SizeConfig.screenHeight(context) * sizeFactor,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    mainAxisSize: MainAxisSize.min,
-                    children: widget.children.withPadding(
-                      Padding(
-                        padding: EdgeInsets.all(SizeConfig.safeBlockVertical(context)),
-                      ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: minWidth,
+                maxWidth: maxWidth,
+                maxHeight: windowSize.height * 0.85,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: BiocentralSpacing.xl),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisSize: MainAxisSize.min,
+                  children: widget.children.withPadding(
+                    const Padding(
+                      padding: EdgeInsets.all(BiocentralSpacing.l),
                     ),
                   ),
                 ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
+
 @immutable
 class BiocentralLogContainer extends StatelessWidget {
   final String title;
@@ -9,25 +11,22 @@ class BiocentralLogContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(8.0),
+      padding: const EdgeInsets.all(BiocentralSpacing.s),
       decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(10.0),
-        border: Border.all(color: Colors.grey),
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(BiocentralRadius.l),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: BiocentralSpacing.s),
           Expanded(child: logsWidget),
         ],
       ),

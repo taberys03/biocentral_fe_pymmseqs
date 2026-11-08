@@ -12,8 +12,8 @@ class ColumnWizardDisplay extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: SizeConfig.safeBlockVertical(context) * 2,
+        const SizedBox(
+          height: BiocentralSpacing.l,
         ),
         columnWizardDisplayFactory(),
       ],

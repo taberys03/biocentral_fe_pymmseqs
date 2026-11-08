@@ -66,7 +66,7 @@ class _AlIterationConfigDisplayState extends State<AlIterationConfigDisplay> {
   Widget buildNSuggestionsSelection() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 16),
-      const Text('Select number of candidates to suggest:', style: TextStyle(fontSize: 16)),
+      Text('Select number of candidates to suggest:', style: Theme.of(context).textTheme.bodyLarge),
       const SizedBox(height: 8),
       Row(
         children: [
@@ -130,7 +130,7 @@ class _AlIterationConfigDisplayState extends State<AlIterationConfigDisplay> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        const Text('Select Exploitation vs Exploration:', style: TextStyle(fontSize: 16)),
+        Text('Select Exploitation vs Exploration:', style: Theme.of(context).textTheme.bodyLarge),
         Row(
           children: [
             const Text('Exploitation'),

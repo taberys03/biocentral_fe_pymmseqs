@@ -109,7 +109,7 @@ class ALPredictionErrorTrendView extends StatelessWidget {
                   height: 300,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 24, 32, 16),
-                    child: CandlestickChart(_buildChartData(stats)),
+                    child: CandlestickChart(_buildChartData(context, stats)),
                   ),
                 ),
               ),
@@ -121,6 +121,7 @@ class ALPredictionErrorTrendView extends StatelessWidget {
   }
 
   CandlestickChartData _buildChartData(
+    BuildContext context,
     List<({int iteration, double min, double q1, double q3, double max, double mean})> stats,
   ) {
     double minY = double.infinity;
@@ -162,12 +163,13 @@ class ALPredictionErrorTrendView extends StatelessWidget {
       minY: minY - yPadding,
       maxY: maxY + yPadding,
       borderData: FlBorderData(show: true),
-      titlesData: _buildTitlesData(stats),
-      candlestickTouchData: _buildTouchData(stats),
+      titlesData: _buildTitlesData(context, stats),
+      candlestickTouchData: _buildTouchData(context, stats),
     );
   }
 
   FlTitlesData _buildTitlesData(
+    BuildContext context,
     List<({int iteration, double min, double q1, double q3, double max, double mean})> stats,
   ) {
     final iterNums = stats.map((s) => s.iteration).toSet();
@@ -175,11 +177,11 @@ class ALPredictionErrorTrendView extends StatelessWidget {
       rightTitles: const AxisTitles(),
       topTitles: const AxisTitles(),
       leftTitles: AxisTitles(
-        axisNameWidget: const Align(
+        axisNameWidget: Align(
           alignment: Alignment.bottomCenter,
           child: Text(
             'Absolute Error',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.labelMedium,
           ),
         ),
         sideTitles: SideTitles(
@@ -187,14 +189,14 @@ class ALPredictionErrorTrendView extends StatelessWidget {
           reservedSize: 56,
           getTitlesWidget: (value, meta) => Text(
             value.toStringAsFixed(Constants.maxDoublePrecision),
-            style: const TextStyle(fontSize: 11),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
       ),
       bottomTitles: AxisTitles(
-        axisNameWidget: const Text(
+        axisNameWidget: Text(
           'Iteration',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.labelMedium,
         ),
         sideTitles: SideTitles(
           showTitles: true,
@@ -203,7 +205,7 @@ class ALPredictionErrorTrendView extends StatelessWidget {
           getTitlesWidget: (value, meta) {
             final iter = value.toInt();
             if (!iterNums.contains(iter)) return const SizedBox.shrink();
-            return Text('$iter', style: const TextStyle(fontSize: 11));
+            return Text('$iter', style: Theme.of(context).textTheme.bodySmall);
           },
         ),
       ),
@@ -211,6 +213,7 @@ class ALPredictionErrorTrendView extends StatelessWidget {
   }
 
   CandlestickTouchData _buildTouchData(
+    BuildContext context,
     List<({int iteration, double min, double q1, double q3, double max, double mean})> stats,
   ) {
     return CandlestickTouchData(
@@ -223,7 +226,7 @@ class ALPredictionErrorTrendView extends StatelessWidget {
           if (spotIndex < 0 || spotIndex >= stats.length) return null;
           final s = stats[spotIndex];
           String fmt(double v) => v.toStringAsFixed(Constants.maxDoublePrecision);
-          const style = TextStyle(color: BiocentralStyle.alTooltipTextColor, fontSize: 11);
+          final style = (Theme.of(context).textTheme.bodySmall ?? const TextStyle()).copyWith(color: BiocentralStyle.alTooltipTextColor);
           return CandlestickTooltipItem(
             'Iteration ${s.iteration}\n',
             textStyle: style,

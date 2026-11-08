@@ -11,7 +11,7 @@ class BiocentralCommandBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          color: Theme.of(context).primaryColor.withAlpha(175),
+          color: Theme.of(context).colorScheme.surfaceContainer,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: commands,

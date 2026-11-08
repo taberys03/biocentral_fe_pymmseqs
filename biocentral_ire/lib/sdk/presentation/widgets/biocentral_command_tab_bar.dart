@@ -30,7 +30,7 @@ class _BiocentralCommandTabBarState extends State<BiocentralCommandTabBar> {
         indicator: UnderlineTabIndicator(
           borderSide: BorderSide(
             width: 4.0,
-            color: Theme.of(context).secondaryHeaderColor,
+            color: Theme.of(context).colorScheme.primary,
           ),
           insets: const EdgeInsets.symmetric(horizontal: 16.0),
         ),

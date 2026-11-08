@@ -114,7 +114,7 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
                 value: value,
                 dense: true,
                 groupValue: _selection,
-                activeColor: Theme.of(context).primaryColor,
+                activeColor: Theme.of(context).colorScheme.primary,
                 onChanged: onSelection,
               ),
             ),

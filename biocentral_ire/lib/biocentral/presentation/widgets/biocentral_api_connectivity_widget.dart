@@ -1,4 +1,5 @@
 import 'package:biocentral/sdk/domain/biocentral_api_repository.dart';
+import 'package:biocentral/sdk/presentation/style/biocentral_colors.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_tooltip.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,7 @@ class BiocentralAPIConnectivityWidget extends StatelessWidget {
       builder: (context, snapshot) {
         final healthStatusList = snapshot.data ?? [];
         final connectionStatusAny = healthStatusList.isEmpty ? false : healthStatusList.any((health) => health.healthy);
-        final connectionColor = connectionStatusAny == true ? Colors.green : Colors.red;
+        final connectionColor = connectionStatusAny == true ? context.bioColors.success : Theme.of(context).colorScheme.error;
         final connectionMessage = connectionStatusAny == true ? 'Connected!' : 'Not connected';
         String tooltipMessage = 'Connection Status: \n\n';
         for (final healthStatus in healthStatusList) {

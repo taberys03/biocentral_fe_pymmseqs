@@ -266,7 +266,7 @@ class _NewALCampaignCommandDisplayState extends State<NewALCampaignCommandDispla
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Select desired target class:', style: TextStyle(fontSize: 16)),
+        Text('Select desired target class:', style: Theme.of(context).textTheme.bodyLarge),
         BiocentralDiscreteSelection<String>(
           title: 'Target Class',
           initialValue: _desiredTargetClass,

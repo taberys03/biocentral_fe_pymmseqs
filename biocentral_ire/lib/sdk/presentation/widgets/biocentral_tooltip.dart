@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
+
 class BiocentralTooltip extends StatefulWidget {
   final String message;
   final Widget child;
@@ -21,8 +23,9 @@ class _BiocentralTooltipState extends State<BiocentralTooltip> {
   Widget build(BuildContext context) {
     return Tooltip(
       message: widget.message,
-      textStyle: Theme.of(context).textTheme.labelMedium,
-      decoration: BoxDecoration(color: widget.color ?? Theme.of(context).colorScheme.secondary),
+      decoration: widget.color == null
+          ? null
+          : BoxDecoration(color: widget.color, borderRadius: BorderRadius.circular(BiocentralRadius.s)),
       child: widget.child,
     );
   }
