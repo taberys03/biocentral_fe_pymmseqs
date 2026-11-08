@@ -116,12 +116,12 @@ class EmbeddingsPlugin extends BiocentralPlugin
 
   @override
   Widget getIcon() {
-    return const Icon(Icons.calculate);
+    return const Icon(Icons.scatter_plot_outlined);
   }
 
   @override
   Widget getTab() {
-    return Tab(text: 'Embeddings', icon: getIcon());
+    return Tab(text: 'Explore', icon: getIcon());
   }
 
   @override

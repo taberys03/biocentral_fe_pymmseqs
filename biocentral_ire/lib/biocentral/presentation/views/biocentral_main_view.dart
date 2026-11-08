@@ -5,8 +5,8 @@ import 'package:biocentral/biocentral/bloc/biocentral_plugins_bloc.dart';
 import 'package:biocentral/biocentral/bloc/biocentral_sidebar_bloc.dart';
 import 'package:biocentral/biocentral/presentation/dialogs/welcome_dialog.dart';
 import 'package:biocentral/biocentral/presentation/views/biocentral_side_bar.dart';
-import 'package:biocentral/biocentral/presentation/views/biocentral_tab_view.dart';
 import 'package:biocentral/biocentral/presentation/widgets/biocentral_api_connectivity_widget.dart';
+import 'package:biocentral/biocentral/presentation/widgets/biocentral_app_bar_menus.dart';
 import 'package:biocentral/biocentral/presentation/widgets/biocentral_explainable_widget.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/bloc/theme/theme_bloc.dart';
@@ -31,11 +31,6 @@ class BiocentralMainView extends StatefulWidget {
 class _BiocentralMainViewState extends State<BiocentralMainView>
     with AutomaticKeepAliveClientMixin, TickerProviderStateMixin {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
-  final Widget _biocentralTab = const Tab(
-    text: 'Biocentral',
-    icon: Icon(Icons.center_focus_weak_outlined),
-  );
 
   final List<Widget> _tabs = [];
 
@@ -129,7 +124,6 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
     _tabs.addAll(
       pluginState.pluginManager.activePlugins.map((plugin) => plugin.getTab()),
     );
-    _tabs.add(_biocentralTab);
 
     // Instead of creating new controller, update the existing one
     if (_tabController.length != _tabs.length) {
@@ -240,27 +234,26 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
     );
   }
 
-  PreferredSize _buildAppBar(bool useDrawer, BuildContext context) {
-    return PreferredSize(
-      preferredSize: Size.fromHeight(
-        useDrawer ? SizeConfig.screenHeight(context) * 0.05 : SizeConfig.screenHeight(context) * 0.15,
-      ),
-      child: AppBar(
-        leading: useDrawer
-            ? IconButton(
-                icon: const Icon(Icons.menu),
-                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-              )
-            : null,
-        title: _buildAppBarTitle(),
-        backgroundColor: Colors.transparent,
-        bottom: useDrawer
-            ? null
-            : BiocentralCommandTabBar(
-                controller: _tabController,
-                tabs: _tabs,
-              ),
-      ),
+  PreferredSizeWidget _buildAppBar(bool useDrawer, BuildContext context) {
+    return AppBar(
+      leading: useDrawer
+          ? IconButton(
+              icon: const Icon(Icons.menu),
+              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+            )
+          : null,
+      title: _buildAppBarTitle(),
+      backgroundColor: Colors.transparent,
+      actions: [
+        BiocentralAppBarMenus(compact: useDrawer),
+        const SizedBox(width: BiocentralSpacing.s),
+      ],
+      bottom: useDrawer
+          ? null
+          : BiocentralCommandTabBar(
+              controller: _tabController,
+              tabs: _tabs,
+            ),
     );
   }
 
@@ -384,10 +377,6 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
     tabBarViews.addAll(
       pluginState.pluginManager.activePlugins.map((plugin) => plugin.getScreenView(context)),
     );
-    tabBarViews.add(
-      const BiocentralTabView(),
-    );
-
     return tabBarViews;
   }
 

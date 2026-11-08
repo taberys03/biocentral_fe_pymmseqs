@@ -671,7 +671,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
           Padding(
             padding: const EdgeInsets.only(top: BiocentralSpacing.s),
             child: Text(
-              'No cluster columns found. Run MMseqs2 in the Proteins tab first.',
+              'No cluster columns found. Run "Cluster protein sequences" above first.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.bioColors.warning),
             ),
           ),

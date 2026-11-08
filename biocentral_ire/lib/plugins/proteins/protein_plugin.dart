@@ -10,7 +10,6 @@ import 'package:biocentral/plugins/proteins/presentation/commands/protein_load_a
 import 'package:biocentral/plugins/proteins/presentation/commands/protein_load_commands_display.dart';
 import 'package:biocentral/plugins/proteins/presentation/commands/protein_predict_command_display.dart';
 import 'package:biocentral/plugins/proteins/presentation/commands/protein_taxonomy_command_display.dart';
-import 'package:biocentral/plugins/proteins/presentation/commands/protein_cluster_command_display.dart';
 import 'package:biocentral/plugins/proteins/presentation/displays/sequence_column_wizard_display.dart';
 import 'package:biocentral/plugins/proteins/presentation/views/protein_hub_view.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
@@ -54,7 +53,6 @@ class ProteinPlugin extends BiocentralPlugin
       const ProteinLoadCommandDisplay(),
       const ProteinTaxonomyCommandDisplay(),
       const ProteinPredictCommandDisplay(),
-      const ProteinClusterCommandDisplay(),
       const ProteinExportCommandDisplay(),
       ProteinLoadAssetDatasetCommandDisplay(assetDatasets: AssetProteinDatasetContainer.assetProteinDatasets()),
     ];
@@ -83,12 +81,12 @@ class ProteinPlugin extends BiocentralPlugin
 
   @override
   Widget getIcon() {
-    return const Icon(Icons.list_alt);
+    return const Icon(Icons.table_chart_outlined);
   }
 
   @override
   Widget getTab() {
-    return Tab(key: proteinTabKey, text: 'Proteins', icon: getIcon());
+    return Tab(key: proteinTabKey, text: 'Data', icon: getIcon());
   }
 
   @override

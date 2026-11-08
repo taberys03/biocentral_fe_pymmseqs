@@ -4,7 +4,6 @@ import 'package:biocentral/plugins/custom_models/domain/prediction_model_reposit
 import 'package:biocentral/plugins/custom_models/model/prediction_model.dart';
 import 'package:biocentral/plugins/custom_models/presentation/commands/inference_command_display.dart';
 import 'package:biocentral/plugins/custom_models/presentation/commands/load_model_command_display.dart';
-import 'package:biocentral/plugins/custom_models/presentation/commands/split_data_command_display.dart';
 import 'package:biocentral/plugins/custom_models/presentation/commands/training_command_display.dart';
 import 'package:biocentral/plugins/custom_models/presentation/views/model_hub_view.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
@@ -35,7 +34,6 @@ class CustomModelsPlugin extends BiocentralPlugin with BiocentralDatabasePluginM
   List<Widget> getCommandWidgets() {
     return [
       const LoadModelCommandDisplay(),
-      const SplitDataCommandDisplay(),
       const TrainModelCommandDisplay(),
       const InferenceCommandDisplay(),
     ];

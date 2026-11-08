@@ -28,7 +28,8 @@ class BiocentralPluginManager extends Equatable {
     final allPluginsAndDefaultSelected = _loadCorePlugins(eventBus);
 
     final Set<BiocentralPlugin> allAvailablePlugins = availablePlugins ?? allPluginsAndDefaultSelected.$1;
-    final Set<BiocentralPlugin> allSelectedPlugins = selectedPlugins ?? allPluginsAndDefaultSelected.$2;
+    final Set<BiocentralPlugin> allSelectedPlugins =
+        _withSatisfiedDependencies(selectedPlugins ?? allPluginsAndDefaultSelected.$2);
 
     final List<BiocentralPlugin> allAvailablePluginsListForSorting = allAvailablePlugins.toList();
     // SORT BY POSITION IN ALL PLUGINS
@@ -53,11 +54,32 @@ class BiocentralPluginManager extends Equatable {
     //final PpiPlugin ppiPlugin = PpiPlugin(eventBus);
     final EmbeddingsPlugin embeddingsPlugin = EmbeddingsPlugin(eventBus);
     final CustomModelsPlugin customModelsPlugin = CustomModelsPlugin(eventBus);
+    final PreparePlugin preparePlugin = PreparePlugin(eventBus);
     final ALPlugin alPlugin = ALPlugin(eventBus);
     return (
-      {proteinPlugin, embeddingsPlugin, customModelsPlugin, alPlugin}, // All
-      {proteinPlugin, embeddingsPlugin, customModelsPlugin, alPlugin}, // Default Selected
+      {proteinPlugin, preparePlugin, customModelsPlugin, embeddingsPlugin, alPlugin}, // All
+      {proteinPlugin, preparePlugin, customModelsPlugin, embeddingsPlugin, alPlugin}, // Default Selected
     );
+  }
+
+  /// A plugin can only be active if all its dependencies are active, so remove (transitively) every plugin
+  /// with missing dependencies
+  static Set<BiocentralPlugin> _withSatisfiedDependencies(Set<BiocentralPlugin> selectedPlugins) {
+    final Set<BiocentralPlugin> result = Set.from(selectedPlugins);
+    bool changed = true;
+    while (changed) {
+      changed = false;
+      final Set<Type> activeTypes = result.map((plugin) => plugin.runtimeType).toSet();
+      for (final plugin in result.toList()) {
+        final Set<Type> missingDependencies = plugin.getDependencies().difference(activeTypes);
+        if (missingDependencies.isNotEmpty) {
+          logger.w('Plugin ${plugin.typeName} disabled: missing dependencies $missingDependencies');
+          result.remove(plugin);
+          changed = true;
+        }
+      }
+    }
+    return result;
   }
 
   void registerGlobalProperties(
