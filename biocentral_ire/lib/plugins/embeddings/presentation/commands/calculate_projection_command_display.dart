@@ -61,7 +61,24 @@ class _CalculateProjectionCommandDisplayState extends State<CalculateProjectionC
     return configs;
   }
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedEmbedder == null) {
+      missing.add('Choose an embedder first.');
+    }
+    if (_selectedMethod == null) {
+      missing.add('Choose a method first.');
+    } else if (_projectionConfigByMethod[_selectedMethod] == null) {
+      missing.add('Loading method options…');
+    }
+    return missing;
+  }
+
   CalculateProjectionsCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_selectedEmbedder != null && _selectedMethod != null && _projectionConfigByMethod[_selectedMethod] != null) {
       return CalculateProjectionsCommand(
         biocentralProjectRepository: context.read(),
@@ -94,8 +111,10 @@ class _CalculateProjectionCommandDisplayState extends State<CalculateProjectionC
           name: 'Calculate projection',
           description: 'Use a projection method to visualize your embeddings in space',
           executeButtonLabel: 'Calculate',
+          runningButtonLabel: 'Calculating…',
           parameterSelection: buildParameterSelection,
           collectCommand: collectCommand,
+          missingInputs: missingInputs,
           visualizeResult: buildProjectionResultDisplay,
           commandAvailability: availability,
         );

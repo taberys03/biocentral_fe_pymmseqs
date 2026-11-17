@@ -41,30 +41,28 @@ class _ModelHubViewState extends State<ModelHubView> with AutomaticKeepAliveClie
         body: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Flexible(
-              child: TabBar(
-                labelColor: Theme.of(context).colorScheme.onSurface,
-                unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                tabs: [
-                  const Tab(icon: Icon(Icons.list_alt), text: 'Model List'),
-                  DragTarget<PredictionModel>(
-                    onWillAcceptWithDetails: (dragTargetDetails) => !modelsToCompare.contains(dragTargetDetails.data),
-                    onAcceptWithDetails: (dragTargetDetails) {
-                      setState(() {
-                        modelsToCompare.add(dragTargetDetails.data);
-                      });
-                    },
-                    builder: (context, candidateData, rejectedData) {
-                      return buildComparisonTab();
-                    },
-                  ),
-                  const Tab(icon: Icon(Icons.insert_chart), text: 'Commands'),
-                ],
-              ),
+            // Tab bar at its natural height; only the tab content takes the remaining space
+            TabBar(
+              labelColor: Theme.of(context).colorScheme.onSurface,
+              unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+              tabs: [
+                const Tab(icon: Icon(Icons.list_alt), text: 'Model List'),
+                DragTarget<PredictionModel>(
+                  onWillAcceptWithDetails: (dragTargetDetails) => !modelsToCompare.contains(dragTargetDetails.data),
+                  onAcceptWithDetails: (dragTargetDetails) {
+                    setState(() {
+                      modelsToCompare.add(dragTargetDetails.data);
+                    });
+                  },
+                  builder: (context, candidateData, rejectedData) {
+                    return buildComparisonTab();
+                  },
+                ),
+                const Tab(icon: Icon(Icons.insert_chart), text: 'Commands'),
+              ],
             ),
             const SizedBox(height: BiocentralSpacing.l),
-            Flexible(
-              flex: 5,
+            Expanded(
               child: TabBarView(
                 children: [
                   ModelListView(

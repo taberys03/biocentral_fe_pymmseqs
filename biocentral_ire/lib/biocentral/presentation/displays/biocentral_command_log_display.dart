@@ -1,4 +1,5 @@
 import 'package:biocentral/biocentral/bloc/biocentral_command_log_bloc.dart';
+import 'package:biocentral/biocentral/bloc/biocentral_sidebar_bloc.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -39,6 +40,28 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
     });
   }
 
+  /// Close the activity panel after accept/discard and confirm the decision with a snackbar
+  void onResultDecision(BiocentralCommandLog log, {required bool accepted}) {
+    final sideBarBloc = context.read<BiocentralSideBarBloc>();
+    sideBarBloc.add(BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.none, force: true));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${commandDisplayName(log.commandName)} ${accepted ? 'accepted' : 'discarded'}'),
+          // Snack bars with an action persist by default; this confirmation should disappear on its own
+          persist: false,
+          duration: const Duration(seconds: 5),
+          action: SnackBarAction(
+            label: 'Open activity',
+            onPressed: () => sideBarBloc.add(
+              BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.activity, force: true),
+            ),
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<BiocentralCommandBloc, BiocentralCommandState>(
@@ -51,8 +74,23 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
         return BlocBuilder<BiocentralCommandLogBloc, BiocentralCommandLogState>(
           builder: (context, logState) {
             final length = logState.commandLogs.length + (_hasOperatingLog ? 1 : 0);
+            if (length == 0) {
+              return BiocentralLogContainer(
+                title: 'Activity',
+                logsWidget: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(BiocentralSpacing.l),
+                    child: Text(
+                      'No actions run yet. Results you can accept or discard will appear here.',
+                      textAlign: TextAlign.center,
+                      style: BiocentralTypography.helper(context),
+                    ),
+                  ),
+                ),
+              );
+            }
             return BiocentralLogContainer(
-              title: 'Executed Commands',
+              title: 'Activity',
               logsWidget: SingleChildScrollView(
                 controller: logScrollController,
                 child: Column(
@@ -85,7 +123,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
       child: Card(
         child: ExpansionTile(
           leading: getIconByCommandType(log),
-          title: Text(log.commandName, style: Theme.of(context).textTheme.titleSmall),
+          title: Text(commandDisplayName(log.commandName), style: Theme.of(context).textTheme.titleSmall),
           children: [
             buildCommandConfigTile(log.commandConfig),
             buildMetaDataTile(log.metaData),
@@ -114,7 +152,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
           child: ExpansionTile(
             leading: buildOperatingIcon(log),
             initiallyExpanded: true,
-            title: Text(log.commandName, style: Theme.of(context).textTheme.titleSmall),
+            title: Text(commandDisplayName(log.commandName), style: Theme.of(context).textTheme.titleSmall),
             children: [
               buildCommandConfigTile(log.commandConfig),
               buildMetaDataTile(log.metaData),
@@ -324,6 +362,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
           setState(() {
             _hasOperatingLog = false;
           });
+          onResultDecision(log, accepted: false);
         },
         icon: const Icon(Icons.not_interested),
         label: const Text('Discard'),
@@ -346,7 +385,10 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
         BiocentralTooltip(
           message: 'Accept result and sync to database',
           child: FilledButton.icon(
-            onPressed: () => commandBloc.add(BiocentralCommandAcceptResultEvent()),
+            onPressed: () {
+              commandBloc.add(BiocentralCommandAcceptResultEvent());
+              onResultDecision(log, accepted: true);
+            },
             icon: const Icon(Icons.check),
             label: const Text('Accept'),
             style: FilledButton.styleFrom(

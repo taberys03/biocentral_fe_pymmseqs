@@ -16,7 +16,19 @@ class ProteinExportCommandDisplay extends StatefulWidget {
 class _ProteinExportCommandDisplayState extends State<ProteinExportCommandDisplay> {
   String? _exportPath;
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_exportPath == null) {
+      missing.add('Choose where to save first.');
+    }
+    return missing;
+  }
+
   ExportProteinsCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_exportPath != null) {
       return ExportProteinsCommand(
         biocentralProjectRepository: context.read(),
@@ -34,8 +46,10 @@ class _ProteinExportCommandDisplayState extends State<ProteinExportCommandDispla
       name: 'Export proteins',
       description: 'Save a copy of your current protein database as fasta file',
       executeButtonLabel: 'Export',
+      runningButtonLabel: 'Exporting…',
       parameterSelection: buildParameterSelection,
       collectCommand: collectCommand,
+      missingInputs: missingInputs,
       visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
       commandAvailability: BiocentralCommandAvailability.always(),
       alwaysAutoAccept: true,

@@ -23,7 +23,19 @@ class _CalculateEmbeddingsCommandDisplayState extends State<CalculateEmbeddingsC
   EmbeddingType _selectedEmbeddingType = EmbeddingType.perSequence; // TODO Default
   DatabaseImportMode _importMode = DatabaseImportMode.defaultMode;
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedEmbedder == null) {
+      missing.add('Choose an embedder first.');
+    }
+    return missing;
+  }
+
   CalculateEmbeddingsCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_selectedEmbedder != null) {
       return CalculateEmbeddingsCommand(
         biocentralProjectRepository: context.read(),
@@ -53,8 +65,10 @@ class _CalculateEmbeddingsCommandDisplayState extends State<CalculateEmbeddingsC
           name: 'Calculate embeddings',
           description: 'Get meaningful representations for your data',
           executeButtonLabel: 'Calculate',
+          runningButtonLabel: 'Calculating…',
           parameterSelection: buildParameterSelection,
           collectCommand: collectCommand,
+          missingInputs: missingInputs,
           visualizeResult: EmbeddingsFileDisplay.visualizeEmbeddingsFileResult,
           commandAvailability: BiocentralCommandAvailability.fromHealth(currentHealth),
         );

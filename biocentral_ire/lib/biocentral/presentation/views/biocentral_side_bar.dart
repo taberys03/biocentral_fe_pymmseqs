@@ -69,8 +69,8 @@ class BiocentralSideBar extends StatelessWidget {
     switch (state.displayMode) {
       case BiocentralSideBarDisplayMode.help:
         return buildHelpSideBar(state);
-      case BiocentralSideBarDisplayMode.commandLog:
-        return buildCommandLogSideBar(state);
+      case BiocentralSideBarDisplayMode.activity:
+        return buildActivitySideBar(state);
       case BiocentralSideBarDisplayMode.none:
         return Container();
     }
@@ -80,7 +80,7 @@ class BiocentralSideBar extends StatelessWidget {
     return Expanded(child: Text(state.showHelp ?? 'SIDEBAR TEST'));
   }
 
-  Widget buildCommandLogSideBar(BiocentralSideBarState state) {
+  Widget buildActivitySideBar(BiocentralSideBarState state) {
     return const Expanded(child: BiocentralCommandLogView());
   }
 }

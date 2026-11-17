@@ -19,10 +19,17 @@ class BiocentralCommandWidget extends StatefulWidget {
   final String name;
   final String description;
   final String executeButtonLabel;
+
+  /// Label of the start button while this command runs, e.g. 'Clustering…'
+  final String runningButtonLabel;
   final Widget Function() parameterSelection; // Lazy building parameter selection
   final BiocentralCommand? Function()
       collectCommand; // Callback to be executed directly after command widget was pressed
   final Widget Function(BiocentralCommandLog) visualizeResult;
+
+  /// Optional: required inputs that are still missing, in form order, as short sentences ("Select a file first.").
+  /// The start button stays disabled while the list is not empty
+  final List<String> Function()? missingInputs;
 
   final BiocentralCommandAvailability commandAvailability;
 
@@ -37,7 +44,9 @@ class BiocentralCommandWidget extends StatefulWidget {
     required this.collectCommand,
     required this.visualizeResult,
     required this.commandAvailability,
+    this.runningButtonLabel = 'Running…',
     this.alwaysAutoAccept = false,
+    this.missingInputs,
     super.key,
   });
 
@@ -88,18 +97,69 @@ class _BiocentralCommandWidgetState extends State<BiocentralCommandWidget> {
     final BiocentralCommandBloc commandBloc = context.read<BiocentralCommandBloc>();
     final BiocentralSideBarBloc sideBarBloc = context.read<BiocentralSideBarBloc>();
     final command = widget.collectCommand();
+    assert(
+      command != null || widget.missingInputs == null || widget.missingInputs!().isNotEmpty,
+      '${widget.name}: collectCommand() returned null although missingInputs() is empty',
+    );
     if (command != null) {
-      sideBarBloc.add(
-        BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.commandLog, force: true),
-      );
+      final bool autoAccept = widget.alwaysAutoAccept || _autoAccept;
+      // With auto-accept, no decision is needed: the Activity button shows a spinner and a snack bar reports the result
+      if (autoAccept) {
+        _notifyAutoAcceptedResult(commandBloc, sideBarBloc, ScaffoldMessenger.of(context));
+      } else {
+        sideBarBloc.add(
+          BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.activity, force: true),
+        );
+      }
       commandBloc.add(
         BiocentralCommandExecuteEvent(
           command: command,
           visualizeResult: widget.visualizeResult,
-          autoAccept: widget.alwaysAutoAccept || _autoAccept,
+          autoAccept: autoAccept,
+          origin: widget.name,
         ),
       );
     }
+  }
+
+  /// Waits for the started command to finish and shows a snack bar: a short confirmation on success,
+  /// a snack bar that stays until closed on error (errors must not be missed)
+  Future<void> _notifyAutoAcceptedResult(
+    BiocentralCommandBloc commandBloc,
+    BiocentralSideBarBloc sideBarBloc,
+    ScaffoldMessengerState messenger,
+  ) async {
+    final BiocentralCommandState endState;
+    try {
+      endState = await commandBloc.stream
+          .firstWhere(
+            (state) =>
+                state.origin == widget.name &&
+                state.currentCommandLog != null &&
+                (state.isFinished() || state.isErrored()),
+          );
+    } on StateError {
+      return; // Bloc closed before the command ended
+    }
+    final BiocentralCommandLog log = endState.currentCommandLog!;
+    final String name = commandDisplayName(log.commandName);
+    final bool errored = endState.isErrored();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(errored ? '$name failed: ${log.metaData.error ?? 'unknown error'}' : '$name done, result saved'),
+          persist: errored,
+          showCloseIcon: errored,
+          duration: const Duration(seconds: 5),
+          action: SnackBarAction(
+            label: 'Open activity',
+            onPressed: () => sideBarBloc.add(
+              BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.activity, force: true),
+            ),
+          ),
+        ),
+      );
   }
 
   @override
@@ -167,10 +227,36 @@ class _BiocentralCommandWidgetState extends State<BiocentralCommandWidget> {
             ),
             const Text('Automatically accept result'),
             const SizedBox(width: 16),
-            ElevatedButton.icon(
-              onPressed: executeCommand,
-              icon: const Icon(Icons.play_circle_outline),
-              label: Text(widget.executeButtonLabel.toUpperCase()),
+            // Running state comes from the command bloc, so it survives switching tabs and collapsing the form
+            // Flexible so the missing-input hint wraps instead of overflowing
+            Flexible(
+              child: BlocBuilder<BiocentralCommandBloc, BiocentralCommandState>(
+                builder: (context, commandState) {
+                  final bool running = commandState.isBusy() && commandState.origin == widget.name;
+                  final List<String> missing = widget.missingInputs?.call() ?? const [];
+                  final Widget button = FilledButton.icon(
+                    onPressed: running || missing.isNotEmpty ? null : executeCommand,
+                    icon: running
+                        ? const SizedBox.square(
+                            dimension: BiocentralSizes.iconSizeSmall,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.play_circle_outline),
+                    label: Text(running ? widget.runningButtonLabel : widget.executeButtonLabel),
+                  );
+                  if (running || missing.isEmpty) {
+                    return button;
+                  }
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      BiocentralTooltip(message: missing.join('\n'), child: button),
+                      const SizedBox(width: BiocentralSpacing.s),
+                      Flexible(child: Text(missing.first, style: BiocentralTypography.helper(context))),
+                    ],
+                  );
+                },
+              ),
             ),
           ],
         ),

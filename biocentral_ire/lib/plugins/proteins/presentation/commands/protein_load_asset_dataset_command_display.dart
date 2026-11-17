@@ -32,7 +32,19 @@ class _ProteinLoadAssetDatasetCommandDisplayState extends State<ProteinLoadAsset
     registerForTutorials([AnalyzeExampleDatasetTutorial]);
   }
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedAssetDataset == null) {
+      missing.add('Choose a dataset first.');
+    }
+    return missing;
+  }
+
   LoadProteinsFromFileCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_selectedAssetDataset != null) {
       return LoadProteinsFromFileCommand(
         biocentralProjectRepository: context.read(),
@@ -52,8 +64,10 @@ class _ProteinLoadAssetDatasetCommandDisplayState extends State<ProteinLoadAsset
       name: 'Load an example dataset',
       description: 'Load a predefined dataset to learn and explore',
       executeButtonLabel: 'Load',
+      runningButtonLabel: 'Loading…',
       parameterSelection: buildParameterSelection,
       collectCommand: collectCommand,
+      missingInputs: missingInputs,
       visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
       commandAvailability: BiocentralCommandAvailability.always(),
     );

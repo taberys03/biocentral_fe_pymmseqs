@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:biocentral/biocentral/bloc/biocentral_plugins_bloc.dart';
+import 'package:biocentral/biocentral/bloc/biocentral_sidebar_bloc.dart';
 import 'package:biocentral/biocentral/bloc/wiki_bloc.dart';
 import 'package:biocentral/biocentral/presentation/dialogs/close_project_dialog.dart';
 import 'package:biocentral/biocentral/presentation/dialogs/info_dialog.dart';
@@ -15,7 +16,8 @@ import 'package:biocentral/sdk/bloc/theme/theme_bloc.dart';
 import 'package:biocentral/sdk/bloc/theme/theme_event.dart';
 import 'package:biocentral/sdk/bloc/theme/theme_state.dart';
 
-/// App bar menus Help, Settings, Project and About (replace the former Biocentral tab)
+/// App bar actions: Activity panel toggle and the menus Help, Settings, Project and About
+/// (replace the former Biocentral tab and the side navigation rail)
 class BiocentralAppBarMenus extends StatefulWidget {
   /// true: icon-only menu buttons with tooltips (narrow layout)
   final bool compact;
@@ -98,11 +100,18 @@ class _BiocentralAppBarMenusState extends State<BiocentralAppBarMenus> {
     );
   }
 
+  void toggleActivityPanel() {
+    context
+        .read<BiocentralSideBarBloc>()
+        .add(BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.activity));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        _buildActivityButton(),
         _buildMenu(
           label: 'Help',
           icon: Icons.help_outline,
@@ -181,6 +190,41 @@ class _BiocentralAppBarMenusState extends State<BiocentralAppBarMenus> {
             label: const Text('About'),
           ),
       ],
+    );
+  }
+
+  Widget _buildActivityButton() {
+    return BlocBuilder<BiocentralCommandBloc, BiocentralCommandState>(
+      builder: (context, commandState) {
+        final bool running = commandState.isBusy();
+        // Finished or errored, but not yet accepted or discarded
+        final bool decisionPending = !commandState.isIdle() && (commandState.isFinished() || commandState.isErrored());
+        final Widget icon = running
+            ? const SizedBox.square(
+                dimension: BiocentralSizes.iconSize,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Badge(
+                isLabelVisible: decisionPending,
+                child: const Icon(Icons.history),
+              );
+        final String tooltip = running
+            ? 'Activity: a command is running'
+            : decisionPending
+                ? 'Activity: a result is waiting for your decision'
+                : 'Activity';
+        if (widget.compact) {
+          return IconButton(tooltip: tooltip, onPressed: toggleActivityPanel, icon: icon);
+        }
+        return BiocentralTooltip(
+          message: tooltip,
+          child: TextButton.icon(
+            onPressed: toggleActivityPanel,
+            icon: icon,
+            label: const Text('Activity'),
+          ),
+        );
+      },
     );
   }
 

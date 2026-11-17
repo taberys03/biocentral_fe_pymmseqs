@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 enum BiocentralSideBarDisplayMode {
   none,
   help,
-  commandLog;
+  activity;
 
   static BiocentralSideBarDisplayMode defaultMode() {
     return BiocentralSideBarDisplayMode.none;
@@ -28,17 +28,6 @@ final class BiocentralSideBarState extends Equatable {
   final String? showHelp;
 
   const BiocentralSideBarState(this.displayMode, this.showHelp);
-
-  int? selectionIndex() {
-    switch (displayMode) {
-      case BiocentralSideBarDisplayMode.none:
-        return null;
-      case BiocentralSideBarDisplayMode.help:
-        return 0;
-      case BiocentralSideBarDisplayMode.commandLog:
-        return 1;
-    }
-  }
 
   @override
   List<Object?> get props => [displayMode, showHelp];

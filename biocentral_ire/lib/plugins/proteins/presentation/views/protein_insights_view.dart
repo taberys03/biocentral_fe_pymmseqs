@@ -44,14 +44,17 @@ class _ProteinInsightsViewState extends State<ProteinInsightsView> {
     final ColumnWizardBloc columnWizardBloc = BlocProvider.of<ColumnWizardBloc>(context);
     return BlocBuilder<ColumnWizardBloc, ColumnWizardBlocState>(
       builder: (context, state) {
+        // Controls keep their natural height; only the chart/statistics area takes the remaining space
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Flexible(child: buildColumnSelection(columnWizardBloc, state)),
             const SizedBox(height: BiocentralSpacing.l),
-            Expanded(flex: 5, child: buildColumnWizardDisplay(state)),
-            Flexible(child: buildColumnWizardOperationSelection(columnWizardBloc, state)),
-            Flexible(child: buildColumnWizardOperationDisplay(columnWizardBloc, state)),
-            Flexible(child: buildNewColumnNameSelection(state)),
+            buildColumnSelection(columnWizardBloc, state),
+            const SizedBox(height: BiocentralSpacing.l),
+            Expanded(child: buildColumnWizardDisplay(state)),
+            buildColumnWizardOperationSelection(columnWizardBloc, state),
+            buildColumnWizardOperationDisplay(columnWizardBloc, state),
+            buildNewColumnNameSelection(state),
           ],
         );
       },
@@ -128,30 +131,36 @@ class _ProteinInsightsViewState extends State<ProteinInsightsView> {
   ) {
     final Set<ColumnOperationType> availableOperations = state.columnWizard?.getAvailableOperations() ?? {};
     if (availableOperations.isEmpty) {
-      return Container();
+      return const SizedBox.shrink();
     }
-    return BiocentralDropdownMenu<ColumnOperationType>(
-      key: _operationSelectionKey,
-      dropdownMenuEntries:
-          availableOperations.map((operation) => DropdownMenuEntry(value: operation, label: operation.name)).toList(),
-      label: const Text('Select operation..'),
-      onSelected: (ColumnOperationType? value) {
-        if (value != null) {
-          columnWizardBloc.add(ColumnWizardSelectOperationEvent(value));
-        }
-      },
+    return Padding(
+      padding: const EdgeInsets.only(top: BiocentralSpacing.l),
+      child: BiocentralDropdownMenu<ColumnOperationType>(
+        key: _operationSelectionKey,
+        dropdownMenuEntries:
+            availableOperations.map((operation) => DropdownMenuEntry(value: operation, label: operation.name)).toList(),
+        label: const Text('Select operation..'),
+        onSelected: (ColumnOperationType? value) {
+          if (value != null) {
+            columnWizardBloc.add(ColumnWizardSelectOperationEvent(value));
+          }
+        },
+      ),
     );
   }
 
   Widget buildColumnWizardOperationDisplay(ColumnWizardBloc columnWizardBloc, ColumnWizardBlocState state) {
     if (state.selectedOperationType == null) {
-      return Container();
+      return const SizedBox.shrink();
     }
-    return ColumnWizardOperationDisplayFactory.fromSelected(
-      columnOperationType: state.selectedOperationType!,
-      selectedColumnName: state.selectedColumn!,
-      onCalculateCallback: (ColumnWizardOperation operation) => onCalculate(columnWizardBloc, state, operation),
-      calculateButtonKey: _calculateButtonKey,
+    return Padding(
+      padding: const EdgeInsets.only(top: BiocentralSpacing.m),
+      child: ColumnWizardOperationDisplayFactory.fromSelected(
+        columnOperationType: state.selectedOperationType!,
+        selectedColumnName: state.selectedColumn!,
+        onCalculateCallback: (ColumnWizardOperation operation) => onCalculate(columnWizardBloc, state, operation),
+        calculateButtonKey: _calculateButtonKey,
+      ),
     );
   }
 
@@ -161,7 +170,8 @@ class _ProteinInsightsViewState extends State<ProteinInsightsView> {
       if (_newColumnName == '') {
         _newColumnName = "${state.selectedColumn ?? ''}-modified";
       }
-      return Flexible(
+      return Padding(
+        padding: const EdgeInsets.only(top: BiocentralSpacing.m),
         child: TextFormField(
           initialValue: _newColumnName,
           decoration: const InputDecoration(labelText: 'New Column Name'),
@@ -173,7 +183,7 @@ class _ProteinInsightsViewState extends State<ProteinInsightsView> {
         ),
       );
     }
-    return Container();
+    return const SizedBox.shrink();
   }
 
   Widget buildApplyButton(ColumnWizardBlocState state) {

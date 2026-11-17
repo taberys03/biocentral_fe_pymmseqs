@@ -29,7 +29,19 @@ class _LoadModelCommandDisplayState extends State<LoadModelCommandDisplay> {
 
   Future<bool> _directoryScannerFuture = Future.value(true);
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_configFile == null && _outputFile == null && _loggingFile == null) {
+      missing.add('Select at least one model file first.');
+    }
+    return missing;
+  }
+
   LoadModelCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_configFile != null || _outputFile != null || _loggingFile != null) {
       return LoadModelCommand(
         projectRepository: context.read(),
@@ -72,8 +84,10 @@ class _LoadModelCommandDisplayState extends State<LoadModelCommandDisplay> {
       name: 'Load model from file(s)',
       description: 'Load a prediction model from biotrainer file output',
       executeButtonLabel: 'Load',
+      runningButtonLabel: 'Loading…',
       parameterSelection: buildParameterSelection,
       collectCommand: collectCommand,
+      missingInputs: missingInputs,
       visualizeResult: PredictionModelDisplay.visualizePredictionModelResult,
       commandAvailability: BiocentralCommandAvailability.always(),
     );

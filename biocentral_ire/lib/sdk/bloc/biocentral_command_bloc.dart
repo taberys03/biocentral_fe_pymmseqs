@@ -14,11 +14,13 @@ final class BiocentralCommandExecuteEvent<R> extends BiocentralCommandEvent {
   final BiocentralCommand<R> command; // Command to execute
   final Widget Function(BiocentralCommandLog)? visualizeResult;
   final bool autoAccept; // Automatically accept the result after calculation successfully finished
+  final String? origin; // UI element that started the command (e.g. command widget name), used to show its running state
 
   BiocentralCommandExecuteEvent(
       {required this.command,
       required this.visualizeResult,
-      required this.autoAccept}); // Function to visualize result (progress)
+      required this.autoAccept,
+      this.origin}); // Function to visualize result (progress)
 }
 
 final class BiocentralCommandAcceptResultEvent extends BiocentralCommandEvent {
@@ -34,18 +36,21 @@ class BiocentralCommandState extends Equatable {
   final BiocentralCommand? _currentCommand; // Command to be executed, should not be used in UI
   final BiocentralCommandLog? currentCommandLog;
   final Widget Function(BiocentralCommandLog)? visualizeResult; // Function to visualize result (progress)
+  final String? origin; // UI element that started the command, see BiocentralCommandExecuteEvent
 
-  const BiocentralCommandState(this._currentCommand, this.currentCommandLog, this.visualizeResult);
+  const BiocentralCommandState(this._currentCommand, this.currentCommandLog, this.visualizeResult, [this.origin]);
 
   const BiocentralCommandState.idle()
       : _currentCommand = null,
         currentCommandLog = null,
-        visualizeResult = null;
+        visualizeResult = null,
+        origin = null;
 
-  const BiocentralCommandState.start(this._currentCommand, this.visualizeResult) : currentCommandLog = null;
+  const BiocentralCommandState.start(this._currentCommand, this.visualizeResult, [this.origin])
+      : currentCommandLog = null;
 
   BiocentralCommandState update(BiocentralCommandLog commandLog) {
-    return BiocentralCommandState(_currentCommand, commandLog, visualizeResult);
+    return BiocentralCommandState(_currentCommand, commandLog, visualizeResult, origin);
   }
 
   bool isIdle() {
@@ -76,7 +81,7 @@ class BiocentralCommandState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [_currentCommand, currentCommandLog, visualizeResult];
+  List<Object?> get props => [_currentCommand, currentCommandLog, visualizeResult, origin];
 }
 
 class BiocentralCommandBloc extends Bloc<BiocentralCommandEvent, BiocentralCommandState> {
@@ -86,7 +91,7 @@ class BiocentralCommandBloc extends Bloc<BiocentralCommandEvent, BiocentralComma
   BiocentralCommandBloc(this._eventBus, this._commandLogRepository) : super(const BiocentralCommandState.idle()) {
     on<BiocentralCommandExecuteEvent>((event, emit) async {
       // TODO CHECK THAT NOTHING IS RUNNING ALREADY
-      final commandState = BiocentralCommandState.start(event.command, event.visualizeResult);
+      final commandState = BiocentralCommandState.start(event.command, event.visualizeResult, event.origin);
       emit(commandState);
       await event.command.execute().forEach((commandLog) {
         emit(commandState.update(commandLog));

@@ -56,7 +56,22 @@ class _AddExperimentalDataCommandDisplayState extends State<AddExperimentalDataC
     }
   }
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedCampaign == null) {
+      missing.add('Choose a campaign first.');
+    }
+    if (!{..._addedData, ..._extraData}.values.any((value) => value.isNotEmpty)) {
+      missing.add('Enter at least one value first.');
+    }
+    return missing;
+  }
+
   ALAddExperimentalDataCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     final database = context.read<BiocentralDatabaseRepository>().getFromType(_selectedDatabaseType);
     final merged = {..._addedData, ..._extraData};
     final addedNonEmptyData = <String, String>{};
@@ -96,8 +111,10 @@ class _AddExperimentalDataCommandDisplayState extends State<AddExperimentalDataC
           name: 'Add experimental data to campaign',
           description: 'Add experimentally verified data to a running active learning campaign',
           executeButtonLabel: 'Add',
+          runningButtonLabel: 'Adding…',
           parameterSelection: () => buildParameterSelection(state.campaigns, state.proteinDatabase),
           collectCommand: collectCommand,
+          missingInputs: missingInputs,
           visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
           commandAvailability: availability,
         );

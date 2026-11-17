@@ -195,35 +195,6 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
                   children: [
                     Expanded(child: _buildBody(pluginState, context)),
                     const BiocentralSideBar(),
-                    BlocBuilder<BiocentralSideBarBloc, BiocentralSideBarState>(
-                      builder: (context, sideBarState) {
-                        return NavigationRail(
-                          destinations: [
-                            NavigationRailDestination(
-                              icon: BiocentralTooltip(
-                                message: 'Help',
-                                child: IconButton(
-                                  icon: const Icon(Icons.help),
-                                  onPressed: () => _toggleSideBar(BiocentralSideBarDisplayMode.help),
-                                ),
-                              ),
-                              label: const Text('Help'),
-                            ),
-                            NavigationRailDestination(
-                              icon: BiocentralTooltip(
-                                message: 'Show command log',
-                                child: IconButton(
-                                  icon: const Icon(Icons.insert_drive_file_sharp),
-                                  onPressed: () => _toggleSideBar(BiocentralSideBarDisplayMode.commandLog),
-                                ),
-                              ),
-                              label: const Text('Command Log'),
-                            ),
-                          ],
-                          selectedIndex: sideBarState.selectionIndex(),
-                        );
-                      },
-                    ),
                   ],
                 ),
               );
@@ -352,16 +323,9 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
     );
   }
 
+  // Command progress is shown in the Activity panel (and the app bar Activity button), not in a status bar
   Widget _buildBody(BiocentralPluginState pluginState, BuildContext context) {
-    return Column(
-      children: [
-        Flexible(
-          flex: 50,
-          child: buildTabBarView(pluginState),
-        ),
-        Expanded(flex: 4, child: buildStatusBar()),
-      ],
-    );
+    return buildTabBarView(pluginState);
   }
 
   Widget buildTabBarView(BiocentralPluginState pluginState) {
@@ -378,10 +342,6 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
       pluginState.pluginManager.activePlugins.map((plugin) => plugin.getScreenView(context)),
     );
     return tabBarViews;
-  }
-
-  Widget buildStatusBar() {
-    return const BiocentralStatusBar();
   }
 
   @override

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/plots/biocentral_plot_axes.dart';
 import 'package:biocentral/sdk/presentation/style/biocentral_colors.dart';
 
 class BiocentralHistogramKDEPlot extends StatelessWidget {
@@ -26,8 +27,7 @@ class BiocentralHistogramKDEPlot extends StatelessWidget {
             data,
             bins,
             bandwidth,
-            Theme.of(context).textTheme.labelLarge ?? const TextStyle(),
-            Theme.of(context).colorScheme.onSurface,
+            BiocentralPlotAxes.fromTheme(context, xTitle: 'Value', yTitle: 'Frequency'),
             context.bioColors.plotSeries,
           ),
         );
@@ -40,8 +40,10 @@ class _HistogramKDEPainter extends CustomPainter {
   final List<double> data;
   final int bins;
   final double bandwidth;
-  final TextStyle plotTextStyle;
-  final Color axisColor;
+  final BiocentralPlotAxes axes;
+
+  TextStyle get plotTextStyle => axes.tickStyle;
+  Color get axisColor => axes.axisColor;
 
   /// [0] histogram, [1] KDE, [3] mean / std dev
   final List<Color> seriesColors;
@@ -51,15 +53,10 @@ class _HistogramKDEPainter extends CustomPainter {
   Color get colorMean => seriesColors[3 % seriesColors.length];
   Color get colorNormalDist => axisColor;
 
-  _HistogramKDEPainter(this.data, this.bins, this.bandwidth, this.plotTextStyle, this.axisColor, this.seriesColors);
+  _HistogramKDEPainter(this.data, this.bins, this.bandwidth, this.axes, this.seriesColors);
 
   @override
   void paint(Canvas canvas, Size size) {
-    const double padding = 60;
-
-    final Size plotSize = Size(size.width - padding, size.height - padding);
-    final Offset plotOffset = const Offset(padding, 0);
-
     // Calculate metrics
     final double minValue = data.reduce(math.min);
     final double maxValue = data.reduce(math.max);
@@ -77,10 +74,14 @@ class _HistogramKDEPainter extends CustomPainter {
         histogram[binIndex]++;
       }
     }
-
-    // Normalize histogram
     final int maxCount = histogram.reduce(math.max);
-    final List<double> normalizedHistogram = histogram.map((count) => count / maxCount).toList();
+
+    // Axes: counts on y, values on x; room above the plot for the "Mean" label
+    final yScale = BiocentralAxisScale.nice(0, maxCount.toDouble(), includeZero: true, integerSteps: true);
+    final xScale = BiocentralAxisScale.nice(minValue, maxValue);
+    final Rect plot = axes.plotRect(size, yScale, top: axes.tickLabelHeight + BiocentralPlotAxes.gap);
+    double toX(double value) => plot.left + xScale.normalize(value) * plot.width;
+    double toY(double count) => plot.bottom - yScale.normalize(count) * plot.height;
 
     // Compute KDE
     final List<_Point> kdePoints = [];
@@ -94,9 +95,9 @@ class _HistogramKDEPainter extends CustomPainter {
       kdePoints.add(_Point(x, y));
     }
 
-    // Normalize KDE
+    // Normalize KDE: peak at the height of the highest bar
     final double maxKDE = kdePoints.map((p) => p.y).reduce(math.max);
-    final List<_Point> normalizedKDE = kdePoints.map((p) => _Point(p.x, p.y / maxKDE)).toList();
+    final List<_Point> normalizedKDE = kdePoints.map((p) => _Point(p.x, p.y / maxKDE * maxCount)).toList();
 
     // Draw histogram
     final Paint histogramPaint = Paint()
@@ -104,9 +105,12 @@ class _HistogramKDEPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
 
     for (int i = 0; i < bins; i++) {
-      final double left = plotOffset.dx + i * plotSize.width / bins;
-      final double top = normalizedHistogram[i] * plotSize.height;
-      final Rect rect = Rect.fromLTWH(left, plotSize.height - top, plotSize.width / bins, top);
+      final Rect rect = Rect.fromLTRB(
+        toX(minValue + i * binWidth),
+        toY(histogram[i].toDouble()),
+        toX(minValue + (i + 1) * binWidth),
+        plot.bottom,
+      );
       canvas.drawRect(rect, histogramPaint);
     }
 
@@ -119,8 +123,8 @@ class _HistogramKDEPainter extends CustomPainter {
     final Path kdePath = Path();
     for (int i = 0; i < normalizedKDE.length; i++) {
       final _Point point = normalizedKDE[i];
-      final double x = plotOffset.dx + (point.x - minValue) / range * plotSize.width;
-      final double y = plotSize.height * (1 - point.y);
+      final double x = toX(point.x);
+      final double y = toY(point.y);
       if (i == 0) {
         kdePath.moveTo(x, y);
       } else {
@@ -130,81 +134,31 @@ class _HistogramKDEPainter extends CustomPainter {
     canvas.drawPath(kdePath, kdePaint);
 
     // Draw normal distribution as a reference
-    drawNormalDistribution(canvas, plotSize, plotOffset, minValue, maxValue, mean, stdDev, variance);
+    drawNormalDistribution(canvas, toX, toY, minValue, maxValue, mean, stdDev, variance, maxCount);
 
     // Highlight Mean and Standard Deviation
-    highlightMeanAndStdDev(canvas, plotSize, plotOffset, minValue, maxValue, mean, stdDev);
+    highlightMeanAndStdDev(canvas, plot, toX, mean, stdDev);
 
     // Draw legend
     drawLegend(canvas, size);
 
-    // Draw axes
-    final Paint axesPaint = Paint()
-      ..color = axisColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    canvas.drawLine(Offset(padding, plotSize.height), Offset(size.width, plotSize.height), axesPaint);
-    canvas.drawLine(const Offset(padding, 0), Offset(padding, plotSize.height), axesPaint);
-
-    // Draw x-axis annotations
-    final int xTickCount = 5;
-    for (int i = 0; i <= xTickCount; i++) {
-      final double value = minValue + (i / xTickCount) * range;
-      final double x = plotOffset.dx + (i / xTickCount) * plotSize.width;
-      canvas.drawLine(Offset(x, plotSize.height), Offset(x, plotSize.height + 5), axesPaint);
-
-      final textPainter = TextPainter(
-        text: TextSpan(text: value.toStringAsFixed(1), style: plotTextStyle),
-        textDirection: TextDirection.ltr,
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(x - textPainter.width / 2, plotSize.height + 7));
-    }
-
-    // Draw y-axis annotations
-    final int yTickCount = 5;
-    for (int i = 0; i <= yTickCount; i++) {
-      final double y = plotSize.height * (1 - i / yTickCount);
-      canvas.drawLine(Offset(padding - 5, y), Offset(padding, y), axesPaint);
-
-      final textPainter = TextPainter(
-        text: TextSpan(text: (i / yTickCount).toStringAsFixed(1), style: plotTextStyle),
-        textDirection: TextDirection.ltr,
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(padding - 10 - textPainter.width, y - textPainter.height / 2));
-    }
-
-    // Add labels
-    final xLabelPainter = TextPainter(
-      text: TextSpan(text: 'Value', style: plotTextStyle),
-      textDirection: TextDirection.ltr,
-    );
-    xLabelPainter.layout();
-    xLabelPainter.paint(canvas, Offset(size.width / 2 - xLabelPainter.width / 2, size.height - xLabelPainter.height));
-
-    final yLabelPainter = TextPainter(
-      text: TextSpan(text: 'Frequency', style: plotTextStyle),
-      textDirection: TextDirection.ltr,
-    );
-    yLabelPainter.layout();
-    canvas.save();
-    canvas.translate(0, size.height / 2 + yLabelPainter.width / 2);
-    canvas.rotate(-math.pi / 2);
-    yLabelPainter.paint(canvas, const Offset(0, -padding / 4));
-    canvas.restore();
+    // Draw axes, ticks and titles
+    axes.drawAxisLines(canvas, plot);
+    axes.drawXTicks(canvas, plot, xScale);
+    axes.drawYTicks(canvas, plot, yScale);
+    axes.drawTitles(canvas, size, plot);
   }
 
   void drawNormalDistribution(
     Canvas canvas,
-    Size plotSize,
-    Offset plotOffset,
+    double Function(double) toX,
+    double Function(double) toY,
     double minValue,
     double maxValue,
     double mean,
     double stdDev,
     double variance,
+    int maxCount,
   ) {
     // Create normal distribution points
     final List<_Point> normalPoints = [];
@@ -214,9 +168,9 @@ class _HistogramKDEPainter extends CustomPainter {
       normalPoints.add(_Point(x, y));
     }
 
-    // Normalize the points
+    // Normalize the points: peak at the height of the highest bar
     final double maxY = normalPoints.map((p) => p.y).reduce(math.max);
-    final List<_Point> normalizedPoints = normalPoints.map((p) => _Point(p.x, p.y / maxY)).toList();
+    final List<_Point> normalizedPoints = normalPoints.map((p) => _Point(p.x, p.y / maxY * maxCount)).toList();
 
     // Draw the normal distribution curve
     final Paint normalPaint = Paint()
@@ -227,8 +181,8 @@ class _HistogramKDEPainter extends CustomPainter {
     final Path normalPath = Path();
     for (int i = 0; i < normalizedPoints.length; i++) {
       final _Point point = normalizedPoints[i];
-      final double x = plotOffset.dx + (point.x - minValue) / (maxValue - minValue) * plotSize.width;
-      final double y = plotOffset.dy + plotSize.height * (1 - point.y);
+      final double x = toX(point.x);
+      final double y = toY(point.y);
       if (i == 0) {
         normalPath.moveTo(x, y);
       } else {
@@ -240,10 +194,8 @@ class _HistogramKDEPainter extends CustomPainter {
 
   void highlightMeanAndStdDev(
     Canvas canvas,
-    Size plotSize,
-    Offset plotOffset,
-    double minValue,
-    double maxValue,
+    Rect plot,
+    double Function(double) toX,
     double mean,
     double stdDev,
   ) {
@@ -252,20 +204,16 @@ class _HistogramKDEPainter extends CustomPainter {
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
-    final double meanX = plotOffset.dx + (mean - minValue) / (maxValue - minValue) * plotSize.width;
+    final double meanX = toX(mean);
 
     // Draw mean line
-    canvas.drawLine(Offset(meanX, plotOffset.dy), Offset(meanX, plotOffset.dy + plotSize.height), meanPaint);
+    canvas.drawLine(Offset(meanX, plot.top), Offset(meanX, plot.bottom), meanPaint);
 
     // Draw standard deviation range
-    final double leftStdDevX = plotOffset.dx + (mean - stdDev - minValue) / (maxValue - minValue) * plotSize.width;
-    final double rightStdDevX = plotOffset.dx + (mean + stdDev - minValue) / (maxValue - minValue) * plotSize.width;
+    final double leftStdDevX = toX(mean - stdDev);
+    final double rightStdDevX = toX(mean + stdDev);
 
-    canvas.drawLine(
-      Offset(leftStdDevX, plotOffset.dy + plotSize.height),
-      Offset(rightStdDevX, plotOffset.dy + plotSize.height),
-      meanPaint,
-    );
+    canvas.drawLine(Offset(leftStdDevX, plot.bottom), Offset(rightStdDevX, plot.bottom), meanPaint);
 
     // Add labels
     final TextPainter meanPainter = TextPainter(
@@ -273,7 +221,7 @@ class _HistogramKDEPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     );
     meanPainter.layout();
-    meanPainter.paint(canvas, Offset(meanX - meanPainter.width / 2, plotOffset.dy - 17.5));
+    meanPainter.paint(canvas, Offset(meanX - meanPainter.width / 2, plot.top - meanPainter.height - BiocentralPlotAxes.gap / 2));
 
     final TextPainter stdDevPainter = TextPainter(
       text: TextSpan(text: '±1 StdDev', style: plotTextStyle.copyWith(color: colorMean)),
@@ -282,7 +230,7 @@ class _HistogramKDEPainter extends CustomPainter {
     stdDevPainter.layout();
     stdDevPainter.paint(
       canvas,
-      Offset((leftStdDevX + rightStdDevX) / 2 - stdDevPainter.width / 2, plotOffset.dy + plotSize.height - 15),
+      Offset((leftStdDevX + rightStdDevX) / 2 - stdDevPainter.width / 2, plot.bottom - stdDevPainter.height - 2),
     );
   }
 

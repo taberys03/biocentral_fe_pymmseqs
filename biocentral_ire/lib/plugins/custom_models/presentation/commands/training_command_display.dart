@@ -53,7 +53,30 @@ class _TrainModelCommandDisplayState extends State<TrainModelCommandDisplay> {
     _availableSequences.addAll(availableSequences ?? {});
   }
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedTargetColumn == null) {
+      missing.add('Choose targets first.');
+    }
+    if (_selectedSetColumn == null) {
+      missing.add('Choose sets first.');
+    }
+    if (_selectedEmbedder == null) {
+      missing.add('Choose an embedder first.');
+    }
+    if (_selectedProtocol == null) {
+      missing.add('Choose a protocol first.');
+    } else if (_protocolConfig == null) {
+      missing.add('Loading protocol options…');
+    }
+    return missing;
+  }
+
   TrainModelCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_selectedTargetColumn != null &&
         _selectedSetColumn != null &&
         _selectedEmbedder != null &&
@@ -125,8 +148,10 @@ class _TrainModelCommandDisplayState extends State<TrainModelCommandDisplay> {
           name: 'Train a new model',
           description: 'Train a new supervised model via biotrainer',
           executeButtonLabel: 'Train',
+          runningButtonLabel: 'Training…',
           parameterSelection: buildParameterSelection,
           collectCommand: collectCommand,
+          missingInputs: missingInputs,
           visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
           commandAvailability: availability,
         );
@@ -291,7 +316,12 @@ class _TrainModelCommandDisplayState extends State<TrainModelCommandDisplay> {
             onChangedCallback: (protocol) {
               setState(() {
                 _selectedProtocol = protocol;
-                _protocolConfigFuture = loadProtocolConfig(apiRepository);
+                _protocolConfig = null;
+                // Rebuild once the options are loaded, so the start button and its hint update
+                _protocolConfigFuture = loadProtocolConfig(apiRepository)
+                  ..then((_) {
+                    if (mounted) setState(() {});
+                  });
               });
             },
           ),

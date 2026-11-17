@@ -20,7 +20,19 @@ class ALImportCampaignCommandDisplay extends StatefulWidget {
 class _ALImportCampaignCommandDisplayState extends State<ALImportCampaignCommandDisplay> {
   XFile? _selectedFile;
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedFile == null) {
+      missing.add('Select a file first.');
+    }
+    return missing;
+  }
+
   LoadALDatabaseCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_selectedFile == null) return null;
     return LoadALDatabaseCommand(
       projectRepository: context.read<BiocentralProjectRepository>(),
@@ -86,8 +98,10 @@ class _ALImportCampaignCommandDisplayState extends State<ALImportCampaignCommand
           name: 'Import campaign',
           description: 'Load a previously exported campaign from a JSON file',
           executeButtonLabel: 'Import',
+          runningButtonLabel: 'Importing…',
           parameterSelection: buildParameterSelection,
           collectCommand: collectCommand,
+          missingInputs: missingInputs,
           visualizeResult: (log) => _buildImportResult(log, existingCampaigns),
           commandAvailability: BiocentralCommandAvailability.always(),
         );

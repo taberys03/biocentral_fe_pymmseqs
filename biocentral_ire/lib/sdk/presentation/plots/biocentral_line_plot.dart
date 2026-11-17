@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:biocentral/sdk/presentation/plots/biocentral_plot_axes.dart';
 import 'package:biocentral/sdk/presentation/style/biocentral_colors.dart';
 
 class BiocentralLinePlot extends StatelessWidget {
@@ -23,8 +24,7 @@ class BiocentralLinePlot extends StatelessWidget {
           painter: _LinePlotPainter(
             data,
             colors ?? context.bioColors.plotSeries,
-            Theme.of(context).textTheme.labelLarge ?? const TextStyle(),
-            Theme.of(context).colorScheme.onSurface,
+            BiocentralPlotAxes.fromTheme(context, xTitle: 'Epoch', yTitle: 'Loss'),
           ),
         );
       },
@@ -33,20 +33,17 @@ class BiocentralLinePlot extends StatelessWidget {
 }
 
 class _LinePlotPainter extends CustomPainter {
-  static const double padding = 60;
-
   final Map<String, List<double>> data;
   final List<Color> colors;
-  final TextStyle plotTextStyle;
-  final Color axisColor;
+  final BiocentralPlotAxes axes;
 
-  _LinePlotPainter(this.data, this.colors, this.plotTextStyle, this.axisColor);
+  TextStyle get plotTextStyle => axes.tickStyle;
+  Color get axisColor => axes.axisColor;
+
+  _LinePlotPainter(this.data, this.colors, this.axes);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Size plotSize = Size(size.width - padding, size.height - padding);
-    final Offset plotOffset = const Offset(padding, 0);
-
     // Calculate metrics
     int maxEpoch = 0;
     double minValue = double.infinity;
@@ -58,31 +55,27 @@ class _LinePlotPainter extends CustomPainter {
       maxValue = math.max(maxValue, values.reduce(math.max));
     });
 
+    final xScale = BiocentralAxisScale.nice(0, maxEpoch.toDouble(), integerSteps: true);
+    final yScale = BiocentralAxisScale.nice(minValue, maxValue);
+    final Rect plot = axes.plotRect(size, yScale);
+
     // Draw lines
     data.forEach((key, values) {
       drawLine(
         canvas,
-        plotSize,
-        plotOffset,
+        plot,
+        xScale,
+        yScale,
         values,
-        maxEpoch,
-        minValue,
-        maxValue,
         colors[data.keys.toList().indexOf(key) % colors.length],
       );
     });
 
-    // Draw axes
-    drawAxes(canvas, size, plotSize, plotOffset);
-
-    // Draw x-axis annotations
-    drawXAxisAnnotations(canvas, plotSize, plotOffset, maxEpoch);
-
-    // Draw y-axis annotations
-    drawYAxisAnnotations(canvas, plotSize, plotOffset, minValue, maxValue);
-
-    // Add labels
-    addLabels(canvas, size);
+    // Draw axes, ticks and titles
+    axes.drawAxisLines(canvas, plot);
+    axes.drawXTicks(canvas, plot, xScale);
+    axes.drawYTicks(canvas, plot, yScale);
+    axes.drawTitles(canvas, size, plot);
 
     // Draw legend
     drawLegend(canvas, size);
@@ -90,12 +83,10 @@ class _LinePlotPainter extends CustomPainter {
 
   void drawLine(
     Canvas canvas,
-    Size plotSize,
-    Offset plotOffset,
+    Rect plot,
+    BiocentralAxisScale xScale,
+    BiocentralAxisScale yScale,
     List<double> values,
-    int maxEpoch,
-    double minValue,
-    double maxValue,
     Color color,
   ) {
     final Paint linePaint = Paint()
@@ -109,8 +100,8 @@ class _LinePlotPainter extends CustomPainter {
     for (final rec in values.indexed) {
       final int epoch = rec.$1;
       final double value = rec.$2;
-      final double x = plotOffset.dx + (epoch / maxEpoch) * plotSize.width;
-      final double y = plotSize.height - ((value - minValue) / (maxValue - minValue)) * plotSize.height;
+      final double x = plot.left + xScale.normalize(epoch.toDouble()) * plot.width;
+      final double y = plot.bottom - yScale.normalize(value) * plot.height;
 
       if (isFirst) {
         path.moveTo(x, y);
@@ -121,78 +112,6 @@ class _LinePlotPainter extends CustomPainter {
     }
 
     canvas.drawPath(path, linePaint);
-  }
-
-  void drawAxes(Canvas canvas, Size size, Size plotSize, Offset plotOffset) {
-    final Paint axesPaint = Paint()
-      ..color = axisColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    canvas.drawLine(Offset(padding, plotSize.height), Offset(size.width, plotSize.height), axesPaint);
-    canvas.drawLine(const Offset(padding, 0), Offset(padding, plotSize.height), axesPaint);
-  }
-
-  void drawXAxisAnnotations(Canvas canvas, Size plotSize, Offset plotOffset, int maxEpoch) {
-    final int xTickCount = 5;
-    final Paint axesPaint = Paint()
-      ..color = axisColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    for (int i = 0; i <= xTickCount; i++) {
-      final int epoch = (i / xTickCount * maxEpoch).round();
-      final double x = plotOffset.dx + (i / xTickCount) * plotSize.width;
-      canvas.drawLine(Offset(x, plotSize.height), Offset(x, plotSize.height + 5), axesPaint);
-
-      final textPainter = TextPainter(
-        text: TextSpan(text: epoch.toString(), style: plotTextStyle),
-        textDirection: TextDirection.ltr,
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(x - textPainter.width / 2, plotSize.height + 7));
-    }
-  }
-
-  void drawYAxisAnnotations(Canvas canvas, Size plotSize, Offset plotOffset, double minValue, double maxValue) {
-    final int yTickCount = 5;
-    final Paint axesPaint = Paint()
-      ..color = axisColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    for (int i = 0; i <= yTickCount; i++) {
-      final double value = minValue + (i / yTickCount) * (maxValue - minValue);
-      final double y = plotSize.height * (1 - i / yTickCount);
-      canvas.drawLine(Offset(padding - 5, y), Offset(padding, y), axesPaint);
-
-      final textPainter = TextPainter(
-        text: TextSpan(text: value.toStringAsFixed(2), style: plotTextStyle),
-        textDirection: TextDirection.ltr,
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(padding - 10 - textPainter.width, y - textPainter.height / 2));
-    }
-  }
-
-  void addLabels(Canvas canvas, Size size) {
-    final xLabelPainter = TextPainter(
-      text: TextSpan(text: 'Epoch', style: plotTextStyle),
-      textDirection: TextDirection.ltr,
-    );
-    xLabelPainter.layout();
-    xLabelPainter.paint(canvas, Offset(size.width / 2 - xLabelPainter.width / 2, size.height - xLabelPainter.height));
-
-    final yLabelPainter = TextPainter(
-      text: TextSpan(text: 'Loss', style: plotTextStyle),
-      textDirection: TextDirection.ltr,
-    );
-    yLabelPainter.layout();
-    canvas.save();
-    canvas.translate(0, size.height / 2 + yLabelPainter.width / 2);
-    canvas.rotate(-math.pi / 2);
-    yLabelPainter.paint(canvas, const Offset(0, -padding / 4));
-    canvas.restore();
   }
 
   void drawLegend(Canvas canvas, Size size) {

@@ -30,7 +30,24 @@ class _LoadEmbeddingsCommandDisplayState extends State<LoadEmbeddingsCommandDisp
   EmbeddingsFileLoadMode _loadMode = EmbeddingsFileLoadMode.defaultMode;
   DatabaseImportMode _importMode = DatabaseImportMode.defaultMode;
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_result == null) {
+      missing.add('Select a file first.');
+    } else if (_info == null) {
+      missing.add('Reading the file…');
+    }
+    if (_embedderNameController.text.isEmpty) {
+      missing.add('Enter the embedder name first.');
+    }
+    return missing;
+  }
+
   LoadEmbeddingsFromFileCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_result != null && _info != null && _embedderNameController.text.isNotEmpty) {
       final embeddingsFile =
           EmbeddingsFile(path: _result!.path, embedderName: _embedderNameController.text, fileInformation: _info!);
@@ -55,7 +72,12 @@ class _LoadEmbeddingsCommandDisplayState extends State<LoadEmbeddingsCommandDisp
         info.match(
           (l) => logger.e(l.message),
           (r) {
-            _info = r;
+            // Rebuild so the start button and its hint see the file info
+            if (mounted) {
+              setState(() {
+                _info = r;
+              });
+            }
           },
         );
       }
@@ -69,8 +91,10 @@ class _LoadEmbeddingsCommandDisplayState extends State<LoadEmbeddingsCommandDisp
       name: 'Load embeddings from h5 file',
       description: 'Load new embeddings data from a file',
       executeButtonLabel: 'Load',
+      runningButtonLabel: 'Loading…',
       parameterSelection: buildParameterSelection,
       collectCommand: collectCommand,
+      missingInputs: missingInputs,
       visualizeResult: EmbeddingsFileDisplay.visualizeEmbeddingsFileResult,
       commandAvailability: BiocentralCommandAvailability.always(),
     );

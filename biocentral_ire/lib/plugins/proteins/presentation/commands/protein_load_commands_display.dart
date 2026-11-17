@@ -20,7 +20,19 @@ class _ProteinLoadCommandDisplayState extends State<ProteinLoadCommandDisplay> {
   XFile? _result;
   DatabaseImportMode _importMode = DatabaseImportMode.defaultMode;
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_result == null) {
+      missing.add('Select a file first.');
+    }
+    return missing;
+  }
+
   LoadProteinsFromFileCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_result != null) {
       return LoadProteinsFromFileCommand(
         biocentralProjectRepository: context.read(),
@@ -40,8 +52,10 @@ class _ProteinLoadCommandDisplayState extends State<ProteinLoadCommandDisplay> {
       name: 'Load proteins from file',
       description: 'Load new protein data from a file',
       executeButtonLabel: 'Load',
+      runningButtonLabel: 'Loading…',
       parameterSelection: buildParameterSelection,
       collectCommand: collectCommand,
+      missingInputs: missingInputs,
       visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
       commandAvailability: BiocentralCommandAvailability.always(),
     );

@@ -20,7 +20,22 @@ class _ALExportCampaignCommandDisplayState extends State<ALExportCampaignCommand
   ALCampaign? _selectedCampaign;
   String? _exportPath;
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedCampaign == null) {
+      missing.add('Choose a campaign first.');
+    }
+    if (_exportPath == null) {
+      missing.add('Choose where to save first.');
+    }
+    return missing;
+  }
+
   ALExportCampaignCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_selectedCampaign != null && _exportPath != null) {
       return ALExportCampaignCommand(
         projectRepository: context.read<BiocentralProjectRepository>(),
@@ -51,8 +66,10 @@ class _ALExportCampaignCommandDisplayState extends State<ALExportCampaignCommand
           name: 'Export campaign',
           description: 'Save a campaign to a JSON file',
           executeButtonLabel: 'Export',
+          runningButtonLabel: 'Exporting…',
           parameterSelection: () => buildParameterSelection(state.campaigns),
           collectCommand: collectCommand,
+          missingInputs: missingInputs,
           visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
           commandAvailability: availability,
           alwaysAutoAccept: true,

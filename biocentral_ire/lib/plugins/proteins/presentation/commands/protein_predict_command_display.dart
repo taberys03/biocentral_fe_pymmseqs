@@ -30,7 +30,19 @@ class _ProteinPredictCommandDisplayState extends State<ProteinPredictCommandDisp
     _metaDataFuture = queryModelMetadata(context.read());
   }
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedModels.isEmpty) {
+      missing.add('Select at least one model first.');
+    }
+    return missing;
+  }
+
   ProteinPredictCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_selectedModels.isNotEmpty) {
       return ProteinPredictCommand(
         biocentralProjectRepository: context.read(),
@@ -67,8 +79,10 @@ class _ProteinPredictCommandDisplayState extends State<ProteinPredictCommandDisp
           name: 'Predict protein features',
           description: 'Use AI models to retrieve protein features for your dataset',
           executeButtonLabel: 'Predict',
+          runningButtonLabel: 'Predicting…',
           parameterSelection: buildParameterSelection,
           collectCommand: collectCommand,
+          missingInputs: missingInputs,
           visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
           commandAvailability: availability,
         );

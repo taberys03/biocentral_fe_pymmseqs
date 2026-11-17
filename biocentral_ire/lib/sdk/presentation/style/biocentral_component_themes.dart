@@ -264,6 +264,7 @@ abstract final class BiocentralComponentThemes {
 
   static SnackBarThemeData snackBar(ColorScheme c, TextTheme t) => SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        width: BiocentralSizes.snackBarWidth,
         backgroundColor: c.inverseSurface,
         contentTextStyle: t.bodyMedium?.copyWith(color: c.onInverseSurface),
         actionTextColor: c.inversePrimary,

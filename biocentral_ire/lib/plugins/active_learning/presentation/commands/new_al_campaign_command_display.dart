@@ -45,7 +45,34 @@ class _NewALCampaignCommandDisplayState extends State<NewALCampaignCommandDispla
     super.initState();
   }
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedOptimizationMode == null) {
+      missing.add('Choose an optimization mode first.');
+    }
+    if (_selectedFeatureColumn == null) {
+      missing.add('Choose a feature column first.');
+    }
+    if (_selectedEmbedder == null) {
+      missing.add('Choose an embedder first.');
+    }
+    if (_selectedSurrogateModel == null) {
+      missing.add('Choose a surrogate model first.');
+    }
+    if (_selectedOptimizationMode != null && _desiredTargetClass == null && !isContinuousOptimizationModeSpecified()) {
+      missing.add('Set the optimization target first.');
+    }
+    if (_iterationConfig == null) {
+      missing.add('Set the iteration options first.');
+    }
+    return missing;
+  }
+
   ALIterationCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     final campaignConfig = buildCampaignConfig();
     if (campaignConfig != null && _iterationConfig != null) {
       final campaign = ALCampaign.startNew(config: campaignConfig, columnName: _selectedFeatureColumn!.name);
@@ -132,8 +159,10 @@ class _NewALCampaignCommandDisplayState extends State<NewALCampaignCommandDispla
       name: 'Start a new active learning campaign',
       description: 'Find new interesting data points',
       executeButtonLabel: 'Start',
+      runningButtonLabel: 'Starting…',
       parameterSelection: buildParameterSelection,
       collectCommand: collectCommand,
+      missingInputs: missingInputs,
       visualizeResult: ALIterationCommandDisplay.visualizeIterationResult,
       commandAvailability: BiocentralCommandAvailability.always(),
     );

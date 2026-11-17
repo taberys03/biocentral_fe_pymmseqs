@@ -47,6 +47,7 @@ class _ProteinTaxonomyCommandDisplayState extends State<ProteinTaxonomyCommandDi
               name: 'Retrieve taxonomy information',
               description: 'Get missing taxonomy data for your proteins',
               executeButtonLabel: 'Retrieve',
+              runningButtonLabel: 'Retrieving…',
               parameterSelection: buildParameterSelection,
               collectCommand: collectCommand,
               visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,

@@ -288,11 +288,25 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
   List<String> getAvailableClusterColumns() {
     final keys = getAllCustomAttributeKeys();
     return keys.where((key) {
+      if (key.startsWith('MMseqs2-Cluster')) {
+        return true; // Created by the cluster command
+      }
       final lower = key.toLowerCase();
-      return key.startsWith('MMseqs2-Cluster') ||
-            lower.contains('cluster') ||
-            lower == 'repid';
+      // Name-based guesses (e.g. UniRef "RepID") only count if they actually group proteins
+      return (lower.contains('cluster') || lower == 'repid') && _groupsProteins(key);
     }).toList()..sort();
+  }
+
+  /// Cluster column that was added most recently (attribute insertion order; names carry no timestamp)
+  String? getNewestClusterColumn() {
+    final clusterColumns = getAvailableClusterColumns().toSet();
+    return getAllCustomAttributeKeys().where(clusterColumns.contains).lastOrNull;
+  }
+
+  /// True if at least two proteins share a value of [key]; a column with only unique values (an ID) can't group
+  bool _groupsProteins(String key) {
+    final values = _proteins.values.map((protein) => protein.attributes[key]).nonNulls.where((v) => v.isNotEmpty);
+    return values.toSet().length < values.length;
   }
   // True if at least one cluster assignment column exists in the dataset
   bool get hasClusteringData => getAvailableClusterColumns().isNotEmpty;

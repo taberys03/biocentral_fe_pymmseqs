@@ -47,7 +47,22 @@ class _ALIterationCommandDisplayState extends State<ALIterationCommandDisplay> {
     super.initState();
   }
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedCampaign == null) {
+      missing.add('Choose a campaign first.');
+    }
+    if (_iterationConfig == null) {
+      missing.add('Set the iteration options first.');
+    }
+    return missing;
+  }
+
   ALIterationCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_selectedCampaign != null && _iterationConfig != null) {
       return ALIterationCommand(
         biocentralDatabase: context.read<ProteinRepository>(),
@@ -92,8 +107,10 @@ class _ALIterationCommandDisplayState extends State<ALIterationCommandDisplay> {
           name: 'Run new active learning iteration',
           description: 'Run a new iteration for one of your existing active learning campaign',
           executeButtonLabel: 'Run',
+          runningButtonLabel: 'Running…',
           parameterSelection: () => buildParameterSelection(state.campaigns),
           collectCommand: collectCommand,
+          missingInputs: missingInputs,
           visualizeResult: ALIterationCommandDisplay.visualizeIterationResult,
           commandAvailability: availability,
         );

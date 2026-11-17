@@ -23,7 +23,25 @@ class _InferenceCommandDisplayState extends State<InferenceCommandDisplay> {
   final Set<String> _availableEntityIDs = {};
   final Set<String> _selectedEntityIDs = {};
 
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedModel == null) {
+      missing.add('Choose a model first.');
+    }
+    if (_predictionColumnName == null || _predictionColumnName!.isEmpty) {
+      missing.add('Enter a column name first.');
+    }
+    if (_selectedEntityIDs.isEmpty) {
+      missing.add('Select at least one protein first.');
+    }
+    return missing;
+  }
+
   InferenceCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     if (_selectedModel != null && _predictionColumnName != null && _selectedEntityIDs.isNotEmpty) {
       return InferenceCommand(
         biocentralDatabase: context.read<ProteinRepository>(),
@@ -75,8 +93,10 @@ class _InferenceCommandDisplayState extends State<InferenceCommandDisplay> {
           name: 'Create predictions from your trained models',
           description: 'Use an existing model to get predictions for your dataset',
           executeButtonLabel: 'Inference',
+          runningButtonLabel: 'Predicting…',
           parameterSelection: buildParameterSelection,
           collectCommand: collectCommand,
+          missingInputs: missingInputs,
           visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
           commandAvailability: availability,
         );

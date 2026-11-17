@@ -71,6 +71,7 @@ class _ProteinClusterCommandDisplayState extends State<ProteinClusterCommandDisp
           name: 'Cluster protein sequences',
           description: 'Use pymmseqs to group protein sequences by similarity',
           executeButtonLabel: 'Cluster',
+          runningButtonLabel: 'Clustering…',
           parameterSelection: buildParameterSelection,
           collectCommand: collectCommand,
           visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,

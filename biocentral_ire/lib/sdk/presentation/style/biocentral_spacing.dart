@@ -61,6 +61,9 @@ abstract final class BiocentralSizes {
   static const double borderWidth = 1;
   static const double focusBorderWidth = 2;
 
+  /// Width of floating snack bars, so they don't cover centred content and buttons.
+  static const double snackBarWidth = 360;
+
   /// Maximum width of forms and text blocks, so lines stay readable.
   static const double maxContentWidth = 960;
 }

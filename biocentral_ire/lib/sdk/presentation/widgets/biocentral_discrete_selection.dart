@@ -10,6 +10,12 @@ class BiocentralDiscreteSelection<T> extends StatefulWidget {
   final T? initialValue;
   final Axis direction;
 
+  /// Optional: options that can't be used in the current state stay visible but disabled
+  final bool Function(T value)? isOptionEnabled;
+
+  /// Optional: why an option is disabled, shown as tooltip/subtitle and as helper text below the selection
+  final String? Function(T value)? disabledReason;
+
   const BiocentralDiscreteSelection({
     required this.title,
     required this.selectableValues,
@@ -18,6 +24,8 @@ class BiocentralDiscreteSelection<T> extends StatefulWidget {
     this.displayConversion = _defaultDisplayConversion,
     this.initialValue,
     this.direction = Axis.horizontal,
+    this.isOptionEnabled,
+    this.disabledReason,
   });
 
   static String _defaultDisplayConversion(dynamic value) {
@@ -54,19 +62,48 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
     }
   }
 
+  bool _isEnabled(T value) => widget.isOptionEnabled?.call(value) ?? true;
+
+  String? _reasonFor(T value) => _isEnabled(value) ? null : widget.disabledReason?.call(value);
+
   @override
   Widget build(BuildContext context) {
-    if (widget.selectableValues.length > Constants.discreteSelectionThreshold) {
-      return buildDropdown();
+    if (widget.selectableValues.length <= Constants.discreteSelectionThreshold && widget.direction == Axis.vertical) {
+      return buildVertical(); // Reasons are shown as subtitles of the radio tiles
     }
-    return widget.direction == Axis.horizontal ? buildHorizontal() : buildVertical();
+    final Widget selection = widget.selectableValues.length > Constants.discreteSelectionThreshold
+        ? buildDropdown()
+        : buildHorizontal();
+    final List<String> reasons = widget.selectableValues
+        .map((value) {
+          final reason = _reasonFor(value);
+          return reason == null ? null : '${widget.displayConversion(value)}: $reason';
+        })
+        .nonNulls
+        .toList();
+    if (reasons.isEmpty) {
+      return selection;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        selection,
+        const SizedBox(height: BiocentralSpacing.xs),
+        ...reasons.map((reason) => Text(reason, style: BiocentralTypography.helper(context))),
+      ],
+    );
   }
 
   Widget buildDropdown() {
     return BiocentralDropdownMenu<T>(
       dropdownMenuEntries: widget.selectableValues
           .map(
-            (value) => DropdownMenuEntry(value: value, label: widget.displayConversion(value)),
+            (value) => DropdownMenuEntry(
+              value: value,
+              label: widget.displayConversion(value),
+              enabled: _isEnabled(value),
+            ),
           )
           .toList(),
       label: Text(widget.title),
@@ -79,13 +116,17 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
     return InputDecorator(
       decoration: InputDecoration(
         labelText: widget.title,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10.0),
-        ),
       ),
       child: SegmentedButton(
         segments: widget.selectableValues
-            .map((value) => ButtonSegment(value: value, label: Text(widget.displayConversion(value))))
+            .map(
+              (value) => ButtonSegment(
+                value: value,
+                label: Text(widget.displayConversion(value)),
+                enabled: _isEnabled(value),
+                tooltip: _reasonFor(value),
+              ),
+            )
             .toList(),
         selected: {_selection},
         onSelectionChanged: (selectionSet) => onSelection(selectionSet.firstOrNull),
@@ -111,11 +152,14 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
             (value) => Flexible(
               child: RadioListTile<T>(
                 title: Text(widget.displayConversion(value), style: Theme.of(context).textTheme.bodyMedium),
+                subtitle: _reasonFor(value) == null
+                    ? null
+                    : Text(_reasonFor(value)!, style: BiocentralTypography.helper(context)),
                 value: value,
                 dense: true,
                 groupValue: _selection,
                 activeColor: Theme.of(context).colorScheme.primary,
-                onChanged: onSelection,
+                onChanged: _isEnabled(value) ? onSelection : null,
               ),
             ),
           ),

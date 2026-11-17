@@ -42,6 +42,11 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
   String? _selectedClusterColumn;
   double _clusteringThreshold = 0.3;
 
+  // Defaults (S-06) are only applied while the user hasn't picked a value
+  bool _modePicked = false;
+  bool _methodPicked = false;
+  bool _clusterColumnPicked = false;
+
   // Seed scan: split HBI is evaluated for seeds 0.._numSeeds-1 and the seed closest to the median is selected
   int _numSeeds = 30;
   int _seed = 0;
@@ -112,6 +117,45 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
       subsplitSource: _subsplitSource,
       subsplitTarget: _subsplitTarget,
     );
+  }
+
+  String? getNewestClusterColumn() {
+    final database = context.read<BiocentralDatabaseRepository>().getFromType(_selectedDatabaseType);
+    if (database is ProteinRepository) {
+      return database.getNewestClusterColumn();
+    }
+    return null;
+  }
+
+  /// Defaults: create new splits; split by the newest existing clustering, or by a new clustering if none exists.
+  /// Random is never a default. Fields the user picked are left alone
+  void _applyDefaults() {
+    if (_selectedDatabaseType == null) {
+      return;
+    }
+    bool changed = false;
+    if (!_modePicked && _mode == null) {
+      _mode = SplitSetGenerationMode.generateNew;
+      changed = true;
+    }
+    final String? newestClusterColumn = getNewestClusterColumn();
+    if (!_methodPicked) {
+      final defaultMethod =
+          newestClusterColumn != null ? SplitSetGenerationMethod.existingCluster : SplitSetGenerationMethod.newCluster;
+      if (_method != defaultMethod) {
+        _method = defaultMethod;
+        changed = true;
+      }
+    }
+    if (_method == SplitSetGenerationMethod.existingCluster && !_clusterColumnPicked) {
+      if (_selectedClusterColumn != newestClusterColumn) {
+        _selectedClusterColumn = newestClusterColumn;
+        changed = true;
+      }
+    }
+    if (changed) {
+      applyConfiguratorHierarchy();
+    }
   }
 
   List<String> getDiscoveredClusterColumns() {
@@ -310,9 +354,39 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     _availableSourceSets.clear();
     _availableSourceSets.addAll(availableSourceSets);
     _selectedDatabaseLength = getDatabaseLength();
+    _applyDefaults();
+  }
+
+  /// Required inputs that are still missing, in form order
+  List<String> missingInputs() {
+    final List<String> missing = [];
+    if (_selectedDatabaseType == null) {
+      missing.add('Choose a dataset first.');
+    }
+    if (_mode == null) {
+      missing.add('Choose a mode first.');
+    }
+    if (_mode == SplitSetGenerationMode.subsplitExisting) {
+      if (_selectedSetColumn == null) {
+        missing.add('Choose the existing set column first.');
+      } else if (_subsplitSource == null) {
+        missing.add('Choose the source set first.');
+      } else if (_subsplitTarget == null) {
+        missing.add('Choose the new set name first.');
+      }
+    }
+    if (_method == null) {
+      missing.add('Choose a method first.');
+    } else if (_method == SplitSetGenerationMethod.existingCluster && _selectedClusterColumn == null) {
+      missing.add('Choose a cluster column first.');
+    }
+    return missing;
   }
 
   SplitDataCommand? collectCommand() {
+    if (missingInputs().isNotEmpty) {
+      return null;
+    }
     final database = context.read<BiocentralDatabaseRepository>().getFromType(_selectedDatabaseType);
     final apiRepository = context.read<BiocentralAPIRepository>();
     if (_mode == null || database == null) {
@@ -335,7 +409,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
         );
       }
     } else {
-      if (_selectedSetColumn != null && _subsplitSource != null && _subsplitTarget == null) {
+      if (_selectedSetColumn != null && _subsplitSource != null && _subsplitTarget != null) {
         return SplitDataCommand(
           database: database,
           apiRepository: apiRepository,
@@ -397,7 +471,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     final availableSourceSets = Map.fromEntries(
       existingSetColumns
           .map((column) => MapEntry(column, column.detectSplitSets()))
-          .where((entry) => entry.value.length <= 2),
+          .where((entry) => entry.value.isNotEmpty && entry.value.length <= 2),
     );
     return availableSourceSets;
   }
@@ -409,14 +483,17 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
       name: 'Split your data',
       description: 'Split your data into robust sets (e.g. train/val/test) for model training',
       executeButtonLabel: 'Split',
+      runningButtonLabel: 'Splitting…',
       parameterSelection: buildParameterSelection,
       collectCommand: collectCommand,
+      missingInputs: missingInputs,
       visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
       commandAvailability: BiocentralCommandAvailability.always(),
     );
   }
 
   Widget buildParameterSelection() {
+    _applyDefaults(); // Picks up cluster columns created after the form was opened
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -493,46 +570,45 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
   }
 
   Widget buildModeSelection() {
+    // Computed on every build, so the option becomes available as soon as a split exists
+    final availableSourceSets = getAvailableSourceSets();
+    final hasSplit = availableSourceSets.isNotEmpty;
+    final bool anySplitExists = context
+            .read<BiocentralDatabaseRepository>()
+            .getFromType(_selectedDatabaseType)
+            ?.getSetColumns()
+            .any((column) => column.detectSplitSets().isNotEmpty) ??
+        false;
+    final String subsplitReason = anySplitExists
+        ? 'Subsplitting needs a split with one or two sets; existing splits already have three.'
+        : 'No split yet. Create a split first.';
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         const Text('Do you want to create new splits or subsplit an existing set?'),
-        Row(
-          children: [
-            Expanded(
-              child: BiocentralDropdownMenu<SplitSetGenerationMode>(
-                label: const Text('Mode..'),
-                initialSelection: _mode,
-                dropdownMenuEntries: [
-                  const DropdownMenuEntry<SplitSetGenerationMode>(
-                    value: SplitSetGenerationMode.generateNew,
-                    label: 'Create new splits',
-                  ),
-                  DropdownMenuEntry<SplitSetGenerationMode>(
-                    value: SplitSetGenerationMode.subsplitExisting,
-                    label: 'Subsplit existing set',
-                    enabled: _availableSourceSets.isNotEmpty,
-                  ),
-                ],
-                onSelected: (SplitSetGenerationMode? value) {
-                  setState(() {
-                    _mode = value;
-                    applyConfiguratorHierarchy();
-                  });
-                },
-              ),
-            ),
-          ],
+        BiocentralDiscreteSelection<SplitSetGenerationMode>(
+          title: 'Mode',
+          selectableValues: const [SplitSetGenerationMode.generateNew, SplitSetGenerationMode.subsplitExisting],
+          initialValue: _mode,
+          displayConversion: (mode) => switch (mode) {
+            SplitSetGenerationMode.generateNew => 'Create new splits',
+            SplitSetGenerationMode.subsplitExisting => 'Subsplit existing set',
+          },
+          isOptionEnabled: (mode) => mode != SplitSetGenerationMode.subsplitExisting || hasSplit,
+          disabledReason: (mode) => mode == SplitSetGenerationMode.subsplitExisting ? subsplitReason : null,
+          onChangedCallback: (SplitSetGenerationMode? value) {
+            setState(() {
+              _mode = value;
+              _modePicked = true;
+              _availableSourceSets
+                ..clear()
+                ..addAll(availableSourceSets);
+              applyConfiguratorHierarchy();
+            });
+          },
         ),
-        if (_mode == SplitSetGenerationMode.subsplitExisting && _availableSourceSets.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: BiocentralSpacing.s),
-            child: Text(
-              'No existing set columns found in the database.',
-              style: TextStyle(color: context.bioColors.warning),
-            ),
-          ),
       ],
     );
   }
@@ -628,53 +704,30 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
       mainAxisSize: MainAxisSize.min,
       children: [
         const Text('Which kind of set generation method should be applied?'),
-        Row(
-          children: [
-            Expanded(
-              child: BiocentralDropdownMenu<SplitSetGenerationMethod>(
-                label: const Text('Method..'),
-                initialSelection: _method,
-                dropdownMenuEntries: _availableMethods.map((method) {
-                  switch (method) {
-                    case SplitSetGenerationMethod.random:
-                      return const DropdownMenuEntry(
-                        value: SplitSetGenerationMethod.random,
-                        label: 'Random Split',
-                      );
-                    case SplitSetGenerationMethod.existingCluster:
-                      return DropdownMenuEntry(
-                        value: SplitSetGenerationMethod.existingCluster,
-                        label: 'Use Existing Clustering',
-                        enabled: hasClusters,
-                      );
-                    case SplitSetGenerationMethod.newCluster:
-                      return const DropdownMenuEntry(
-                        value: SplitSetGenerationMethod.newCluster,
-                        label: 'Create New Clustering',
-                      );
-                  }
-                }).toList(),
-                onSelected: (SplitSetGenerationMethod? value) => setState(() {
-                  _method = value;
-                  if (_method == SplitSetGenerationMethod.existingCluster && clusterCols.isNotEmpty) {
-                    _selectedClusterColumn = clusterCols.first;
-                  } else {
-                    _selectedClusterColumn = null;
-                  }
-                  applyConfiguratorHierarchy();
-                }),
-              ),
-            ),
-          ],
+        BiocentralDiscreteSelection<SplitSetGenerationMethod>(
+          title: 'Method',
+          selectableValues: _availableMethods.toList(),
+          initialValue: _method,
+          displayConversion: (method) => switch (method) {
+            SplitSetGenerationMethod.random => 'Random split',
+            SplitSetGenerationMethod.existingCluster => 'Use existing clustering',
+            SplitSetGenerationMethod.newCluster => 'Create new clustering',
+          },
+          isOptionEnabled: (method) => method != SplitSetGenerationMethod.existingCluster || hasClusters,
+          disabledReason: (method) => method == SplitSetGenerationMethod.existingCluster
+              ? 'No cluster column yet. Run a clustering first.'
+              : null,
+          onChangedCallback: (SplitSetGenerationMethod? value) => setState(() {
+            _method = value;
+            _methodPicked = true;
+            if (_method == SplitSetGenerationMethod.existingCluster && !_clusterColumnPicked) {
+              _selectedClusterColumn = getNewestClusterColumn() ?? clusterCols.firstOrNull;
+            } else if (_method != SplitSetGenerationMethod.existingCluster) {
+              _selectedClusterColumn = null;
+            }
+            applyConfiguratorHierarchy();
+          }),
         ),
-        if (!hasClusters)
-          Padding(
-            padding: const EdgeInsets.only(top: BiocentralSpacing.s),
-            child: Text(
-              'No cluster columns found. Run "Cluster protein sequences" above first.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.bioColors.warning),
-            ),
-          ),
       ],
     );
   }
@@ -695,6 +748,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
           dropdownMenuEntries: clusterCols.map((col) => DropdownMenuEntry<String>(value: col, label: col)).toList(),
           onSelected: (String? value) => setState(() {
             _selectedClusterColumn = value;
+            _clusterColumnPicked = true;
             triggerAutoEvaluation();
           }),
         ),

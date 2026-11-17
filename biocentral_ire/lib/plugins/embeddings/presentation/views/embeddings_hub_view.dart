@@ -134,18 +134,13 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(
-            height: 8,
-          ),
-          Flexible(child: buildKeySelection(embeddingsHubBloc, state)),
-          const SizedBox(
-            height: 8,
-          ),
+          // Inside a scroll view, so every child keeps its natural height (Flexible would need a bounded height)
+          const SizedBox(height: BiocentralSpacing.l),
+          buildKeySelection(embeddingsHubBloc, state),
+          const SizedBox(height: BiocentralSpacing.s),
           buildEmbeddingMetaDataDisplay(selected?.metaData),
-          Flexible(child: buildSingleEmbedding(selected)),
-          const SizedBox(
-            height: 8,
-          ),
+          buildSingleEmbedding(selected),
+          const SizedBox(height: BiocentralSpacing.s),
           //Flexible(child: buildBasicEmbeddingStats(embeddingsHubBloc, state)),
         ],
       ),
