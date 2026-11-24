@@ -57,8 +57,10 @@ class _BiocentralStartPageViewState extends State<BiocentralStartPageView> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            MultiBlocProvider(providers: widget.providers, child: BiocentralMainView(eventBus: widget.eventBus)),
+        builder: (context) => BiocentralDialogProviders(
+          providers: widget.providers,
+          child: MultiBlocProvider(providers: widget.providers, child: BiocentralMainView(eventBus: widget.eventBus)),
+        ),
       ),
     );
   }

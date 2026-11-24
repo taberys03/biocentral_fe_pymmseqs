@@ -168,27 +168,29 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
   Widget buildOperatingIcon(BiocentralCommandLog log) {
     if (log.commandStatus == BiocentralCommandStatus.operating) {
       return const CircularProgressIndicator();
-    } else {
-      return Stack(
-        alignment: Alignment.center,
-        children: [
-          const CircularProgressIndicator(value: 1.0),
-          Container(
-            width: BiocentralSizes.iconSize,
-            height: BiocentralSizes.iconSize,
-            decoration: BoxDecoration(
-              color: context.bioColors.success,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.check,
-              color: context.bioColors.onSuccess,
-              size: 14,
-            ),
-          ),
-        ],
-      );
     }
+    // Only a finished command gets the success check; an errored one shows the error state
+    final bool errored = log.commandStatus == BiocentralCommandStatus.errored || log.metaData.error != null;
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        CircularProgressIndicator(value: 1.0, color: errored ? colorScheme.error : null),
+        Container(
+          width: BiocentralSizes.iconSize,
+          height: BiocentralSizes.iconSize,
+          decoration: BoxDecoration(
+            color: errored ? colorScheme.error : context.bioColors.success,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            errored ? Icons.close : Icons.check,
+            color: errored ? colorScheme.onError : context.bioColors.onSuccess,
+            size: 14,
+          ),
+        ),
+      ],
+    );
   }
 
   Widget getIconByCommandType(BiocentralCommandLog log) {
@@ -386,8 +388,9 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
           message: 'Accept result and sync to database',
           child: FilledButton.icon(
             onPressed: () {
-              commandBloc.add(BiocentralCommandAcceptResultEvent());
+              // Close the panel first; saving the result (database update, views rebuild) starts on the next frame
               onResultDecision(log, accepted: true);
+              runAfterRouteClosed(null, () => commandBloc.add(BiocentralCommandAcceptResultEvent()));
             },
             icon: const Icon(Icons.check),
             label: const Text('Accept'),

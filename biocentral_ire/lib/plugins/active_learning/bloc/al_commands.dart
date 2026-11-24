@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/plugins/active_learning/domain/al_repository.dart';
@@ -233,9 +234,9 @@ final class ALExportCampaignCommand extends BiocentralCommand<String> {
     BiocentralCommandLog<String> log = initLog();
     yield log = log.logInfo(information: 'Exporting campaign "${_campaign.config.name}"...');
 
-    final xFile = XFile(_filePath);
-    final fileName = xFile.name;
-    final dirPath = _filePath.substring(0, _filePath.length - fileName.length - 1);
+    // Not XFile.name: it is empty on the web, where the path is just the download's file name
+    final fileName = _filePath.split(RegExp(r'[/\\]')).last;
+    final dirPath = _filePath.substring(0, max(0, _filePath.length - fileName.length - 1));
 
     final saveEither = await _projectRepository.handleExternalSave(
       fileName: fileName,

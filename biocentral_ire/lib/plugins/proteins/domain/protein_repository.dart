@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/domain/biocentral_database_column.dart';
+import 'package:biocentral/sdk/model/split_set.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:crypto/crypto.dart';
 
@@ -142,8 +143,9 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
     String? maskColumn,
   }) {
     // TODO Improve and check set value handling
+    // Split data writes readable set names ('Training', …); biotrainer needs 'train', 'val', 'test'
     String? getSetValue(Protein protein) => setColumn != null
-        ? protein.attributes[setColumn.name]
+        ? SplitSet.toBiotrainerSet(protein.attributes[setColumn.name])
         : protein.attributes[targetColumn.name] != null
             ? 'train'
             : 'pred';

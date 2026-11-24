@@ -3,16 +3,14 @@ import 'package:biocentral/plugins/embeddings/bloc/embeddings_hub_bloc.dart';
 import 'package:biocentral/plugins/embeddings/data/protspace_api.dart';
 import 'package:biocentral/plugins/embeddings/domain/embeddings_repository.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
-import 'package:biocentral/sdk/presentation/widgets/biocentral_command_view.dart';
+import 'package:biocentral/plugins/embeddings/embeddings_plugin.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:widgets_to_image/widgets_to_image.dart';
 
 class EmbeddingsHubView extends StatefulWidget {
-  final List<Widget> commandWidgets;
-
-  const EmbeddingsHubView({required this.commandWidgets, super.key});
+  const EmbeddingsHubView({super.key});
 
   @override
   State<EmbeddingsHubView> createState() => _EmbeddingsHubViewState();
@@ -56,7 +54,7 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
     final EmbeddingsHubBloc embeddingsHubBloc = BlocProvider.of<EmbeddingsHubBloc>(context);
 
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: BlocConsumer<EmbeddingsHubBloc, EmbeddingsHubState>(
         listener: (context, state) {
           final availableEmbedders = state.dto?.getAvailableEmbedders() ?? [];
@@ -76,6 +74,11 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
           return Scaffold(
             body: Column(
               children: [
+                // Commands of this tab (IA-04), above the content
+                BiocentralCommandToolbar(
+                  actions: BiocentralCommandActions.forHost(context, EmbeddingsPlugin),
+                  groupOrder: EmbeddingsPlugin.toolbarGroups,
+                ),
                 // Custom AppBar
                 Container(
                   padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
@@ -100,10 +103,9 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
                       TabBar(
                         labelColor: Theme.of(context).colorScheme.onSurface,
                         unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                        tabs: [
-                          const Tab(icon: Icon(Icons.visibility), text: 'Visualizations'),
-                          const Tab(icon: Icon(Icons.zoom_in), text: 'Details'),
-                          const Tab(icon: Icon(Icons.insert_chart), text: 'Commands'),
+                        tabs: const [
+                          Tab(icon: Icon(Icons.visibility), text: 'Visualizations'),
+                          Tab(icon: Icon(Icons.zoom_in), text: 'Details'),
                         ],
                       ),
                     ],
@@ -115,7 +117,6 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
                     children: [
                       buildProjectionVisualizations(embeddingsHubBloc, state),
                       buildEmbeddingDetailView(embeddingsHubBloc, state),
-                      BiocentralCommandView(commandWidgets: widget.commandWidgets),
                     ],
                   ),
                 ),

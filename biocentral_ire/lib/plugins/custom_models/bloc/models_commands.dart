@@ -238,8 +238,10 @@ final class SplitDataCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
       final api = _apiRepository.getBiocentralAPI();
 
       try {
+        // The clustering API rejects duplicate sequences; identical sequences share a cluster anyway
+        final uniqueSequences = UniqueSequences.of(sequences);
         final biocentralTask = await api.cluster(
-          sequenceData: sequences,
+          sequenceData: uniqueSequences.sequences,
           sequenceIdentityThreshold: threshold,
         );
 
@@ -255,7 +257,7 @@ final class SplitDataCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
           return;
         }
 
-        clusters = receivedClusters;
+        clusters = uniqueSequences.expandClusters(receivedClusters);
 
         final Map<String, String> entityIdToClusterId = {};
         clusters.forEach((clusterId, memberIds) {
@@ -268,7 +270,8 @@ final class SplitDataCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
         await _database.addCustomAttributes(clusterColName, entityIdToClusterId);
 
         yield log = log.logInfo(information: 'Clustering complete. Generating splits..');
-      } catch (e) {
+      } catch (e, stackTrace) {
+        logger.e('Failed clustering sequences', error: e, stackTrace: stackTrace);
         yield log.errored(error: 'Failed clustering sequences: $e');
         return;
       }
@@ -388,6 +391,7 @@ final class TrainModelCommand extends BiocentralCommand<PredictionModel> {
   final BiocentralDatabaseColumn _targetColumn;
   final BiocentralDatabaseColumn _setColumn;
   final Map<String, String> _trainingConfiguration;
+  final String? _modelName; // Display only, not part of the training configuration
 
   TrainModelCommand({
     required BiocentralAPIRepository apiRepository,
@@ -396,12 +400,14 @@ final class TrainModelCommand extends BiocentralCommand<PredictionModel> {
     required BiocentralDatabaseColumn targetColumn,
     required BiocentralDatabaseColumn setColumn,
     required Map<String, String> trainingConfiguration,
+    String? modelName,
   })  : _apiRepository = apiRepository,
         _biocentralDatabase = biocentralDatabase,
         _modelRepository = modelRepository,
         _targetColumn = targetColumn,
         _setColumn = setColumn,
-        _trainingConfiguration = trainingConfiguration;
+        _trainingConfiguration = trainingConfiguration,
+        _modelName = modelName;
 
   @override
   Stream<BiocentralCommandLog<PredictionModel>> execute() async* {
@@ -441,7 +447,11 @@ final class TrainModelCommand extends BiocentralCommand<PredictionModel> {
     PredictionModel currentModel = initialModel;
     int embeddingCurrent = 0;
     int embeddingTotal = 0;
+    String? serverError;
     await for (final (dto, biotrainerResult) in task.run()) {
+      if (dto?.error != null && dto!.error!.isNotEmpty) {
+        serverError = dto.error;
+      }
       if (dto != null) {
         if (dto.status == TaskStatus.RUNNING) {
           if (dto.biotrainerUpdate == null) {
@@ -474,6 +484,10 @@ final class TrainModelCommand extends BiocentralCommand<PredictionModel> {
             );
           }
         }
+      } else if (biotrainerResult == null) {
+        // The task failed or polling timed out: no model to accept, the Activity entry shows the error
+        yield log.errored(error: 'Training failed: ${serverError ?? 'no result from the server'}');
+        return;
       } else {
         currentModel = currentModel.finishFromResult(biotrainerResult);
         yield log.finish(
@@ -490,14 +504,18 @@ final class TrainModelCommand extends BiocentralCommand<PredictionModel> {
   }
 
   PredictionModel _getInitialModel() {
-    return PredictionModel.fromTrainingConfig(_trainingConfiguration)
-        .copyWith(trainingStatus: BiocentralTaskStatus.running);
+    return PredictionModel.fromTrainingConfig(_trainingConfiguration).copyWith(
+      name: _modelName,
+      databaseType: _biocentralDatabase.getEntityTypeName(),
+      trainingStatus: BiocentralTaskStatus.running,
+    );
   }
 
   @override
   Map<String, dynamic> getConfigMap() {
     return {
       'databaseType': _biocentralDatabase.getEntityTypeName(),
+      'modelName': _modelName,
       'targetColumn': _targetColumn.name,
       'setColumn': _setColumn.name,
       'trainingConfiguration': _trainingConfiguration,

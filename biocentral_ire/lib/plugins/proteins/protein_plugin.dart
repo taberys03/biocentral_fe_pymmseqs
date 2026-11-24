@@ -58,6 +58,67 @@ class ProteinPlugin extends BiocentralPlugin
     ];
   }
 
+  /// Toolbar groups of the Data tab, in display order. The Prepare plugin adds Cluster and Split to 'prepare'
+  static const List<String> toolbarGroups = ['load', 'enrich', 'prepare', 'export'];
+
+  @override
+  List<BiocentralCommandAction> getCommandActions() {
+    return [
+      BiocentralCommandAction(
+        id: 'load-file',
+        label: 'Load file',
+        fullName: 'Load proteins from file',
+        runningLabel: 'Loading…',
+        icon: Icons.file_open,
+        host: ProteinPlugin,
+        group: 'load',
+        pinned: true,
+        buildDisplay: (_) => const ProteinLoadCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'load-example',
+        label: 'Load example',
+        fullName: 'Load an example dataset',
+        runningLabel: 'Loading…',
+        icon: Icons.bubble_chart_sharp,
+        host: ProteinPlugin,
+        group: 'load',
+        buildDisplay: (_) =>
+            ProteinLoadAssetDatasetCommandDisplay(assetDatasets: AssetProteinDatasetContainer.assetProteinDatasets()),
+      ),
+      BiocentralCommandAction(
+        id: 'get-taxonomy',
+        label: 'Get taxonomy',
+        fullName: 'Retrieve taxonomy information',
+        runningLabel: 'Retrieving…',
+        icon: Icons.nature_people_rounded,
+        host: ProteinPlugin,
+        group: 'enrich',
+        buildDisplay: (_) => const ProteinTaxonomyCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'predict-features',
+        label: 'Predict features',
+        fullName: 'Predict protein features',
+        runningLabel: 'Predicting…',
+        icon: Icons.batch_prediction_outlined,
+        host: ProteinPlugin,
+        group: 'enrich',
+        buildDisplay: (_) => const ProteinPredictCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'export',
+        label: 'Export',
+        fullName: 'Export proteins',
+        runningLabel: 'Exporting…',
+        icon: Icons.save,
+        host: ProteinPlugin,
+        group: 'export',
+        buildDisplay: (_) => const ProteinExportCommandDisplay(),
+      ),
+    ];
+  }
+
   @override
   Map<BlocProvider, Bloc> getListeningBlocs(BuildContext context) {
     cancelSubscriptions();
@@ -74,9 +135,7 @@ class ProteinPlugin extends BiocentralPlugin
 
   @override
   Widget getScreenView(BuildContext context) {
-    return ProteinHubView(
-      commandWidgets: getCommandWidgets(),
-    );
+    return const ProteinHubView();
   }
 
   @override

@@ -3,7 +3,6 @@ import 'package:biocentral/plugins/prepare/presentation/commands/protein_cluster
 import 'package:biocentral/plugins/prepare/presentation/commands/split_data_command_display.dart';
 import 'package:biocentral/plugins/proteins/protein_plugin.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
-import 'package:biocentral/sdk/presentation/widgets/biocentral_command_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -32,6 +31,38 @@ class PreparePlugin extends BiocentralPlugin {
     ];
   }
 
+  /// No own tab (IA-04): Cluster and Split are part of the Data tab's toolbar
+  @override
+  bool get hasTab => false;
+
+  @override
+  List<BiocentralCommandAction> getCommandActions() {
+    return [
+      BiocentralCommandAction(
+        id: 'cluster',
+        label: 'Cluster',
+        fullName: 'Cluster protein sequences',
+        runningLabel: 'Clustering…',
+        icon: Icons.hub_outlined,
+        host: ProteinPlugin,
+        group: 'prepare',
+        pinned: true,
+        buildDisplay: (_) => const ProteinClusterCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'split-data',
+        label: 'Split data',
+        fullName: 'Split your data',
+        runningLabel: 'Splitting…',
+        icon: Icons.splitscreen_outlined,
+        host: ProteinPlugin,
+        group: 'prepare',
+        pinned: true,
+        buildDisplay: (_) => const SplitDataCommandDisplay(),
+      ),
+    ];
+  }
+
   @override
   Map<BlocProvider, Bloc> getListeningBlocs(BuildContext context) {
     cancelSubscriptions();
@@ -40,10 +71,7 @@ class PreparePlugin extends BiocentralPlugin {
 
   @override
   Widget getScreenView(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: BiocentralSpacing.l),
-      child: BiocentralCommandView(commandWidgets: getCommandWidgets()),
-    );
+    return const SizedBox.shrink(); // Not shown, see [hasTab]
   }
 
   @override

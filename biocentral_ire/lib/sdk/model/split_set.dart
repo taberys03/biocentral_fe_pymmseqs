@@ -15,6 +15,30 @@ enum SplitSet {
     };
   }
   bool get isPartition => this != SplitSet.member; 
+
+  /// SET value biotrainer expects: it only recognizes 'train', 'val' and 'pred' and treats every other value
+  /// as a test set. Members keep their name (how they are used is still open)
+  String get biotrainerName {
+    return switch (this) {
+      SplitSet.train => 'train',
+      SplitSet.val => 'val',
+      SplitSet.test => 'test',
+      SplitSet.member => name,
+    };
+  }
+
+  /// Column value -> SET value for biotrainer. Values that are no SplitSet name (e.g. 'train') stay unchanged
+  static String? toBiotrainerSet(String? value) {
+    if (value == null) {
+      return null;
+    }
+    for (final set in SplitSet.values) {
+      if (set.name == value) {
+        return set.biotrainerName;
+      }
+    }
+    return value;
+  }
 }
 
 enum SplitSetGenerationMode { generateNew, subsplitExisting }

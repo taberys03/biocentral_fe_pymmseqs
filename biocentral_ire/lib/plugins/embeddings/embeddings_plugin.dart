@@ -109,9 +109,49 @@ class EmbeddingsPlugin extends BiocentralPlugin
     ];
   }
 
+  /// Toolbar groups of the Explore tab, in display order
+  static const List<String> toolbarGroups = ['load', 'compute'];
+
+  @override
+  List<BiocentralCommandAction> getCommandActions() {
+    return [
+      BiocentralCommandAction(
+        id: 'load-embeddings',
+        label: 'Load embeddings',
+        fullName: 'Load embeddings from h5 file',
+        runningLabel: 'Loading…',
+        icon: Icons.file_open,
+        host: EmbeddingsPlugin,
+        group: 'load',
+        buildDisplay: (_) => const LoadEmbeddingsCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'compute-embeddings',
+        label: 'Compute embeddings',
+        fullName: 'Calculate embeddings',
+        runningLabel: 'Calculating…',
+        icon: Icons.calculate,
+        host: EmbeddingsPlugin,
+        group: 'compute',
+        pinned: true,
+        buildDisplay: (_) => const CalculateEmbeddingsCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'compute-projection',
+        label: 'Compute projection',
+        fullName: 'Calculate projection',
+        runningLabel: 'Calculating…',
+        icon: Icons.auto_graph,
+        host: EmbeddingsPlugin,
+        group: 'compute',
+        buildDisplay: (_) => const CalculateProjectionCommandDisplay(),
+      ),
+    ];
+  }
+
   @override
   Widget getScreenView(BuildContext context) {
-    return EmbeddingsHubView(commandWidgets: getCommandWidgets());
+    return const EmbeddingsHubView();
   }
 
   @override

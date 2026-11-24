@@ -9,6 +9,7 @@ import 'package:biocentral/sdk/domain/biocentral_database_repository.dart';
 import 'package:biocentral/sdk/domain/biocentral_project_repository.dart';
 import 'package:biocentral/sdk/model/column_wizard_abstract.dart';
 import 'package:biocentral/sdk/plugin/biocentral_plugin_directory.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_command_toolbar.dart';
 import 'package:event_bus/event_bus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,7 +34,13 @@ abstract class BiocentralPlugin with TypeNameMixin {
 
   Widget getTab();
 
+  /// False for plugins that only add commands to other tabs (see [getCommandActions])
+  bool get hasTab => true;
+
   List<Widget> getCommandWidgets();
+
+  /// Toolbar commands of this plugin; [BiocentralCommandAction.host] names the plugin whose tab shows them
+  List<BiocentralCommandAction> getCommandActions() => const [];
 
   Widget getScreenView(BuildContext context);
 

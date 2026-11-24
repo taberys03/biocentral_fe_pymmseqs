@@ -39,6 +39,46 @@ class CustomModelsPlugin extends BiocentralPlugin with BiocentralDatabasePluginM
     ];
   }
 
+  /// Toolbar groups of the Models tab, in display order
+  static const List<String> toolbarGroups = ['train', 'load'];
+
+  @override
+  List<BiocentralCommandAction> getCommandActions() {
+    return [
+      BiocentralCommandAction(
+        id: 'train-model',
+        label: 'Train model',
+        fullName: 'Train a new model',
+        runningLabel: 'Training…',
+        icon: Icons.auto_graph,
+        host: CustomModelsPlugin,
+        group: 'train',
+        pinned: true,
+        buildDisplay: (_) => const TrainModelCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'predict',
+        label: 'Predict',
+        fullName: 'Create predictions from your trained models',
+        runningLabel: 'Predicting…',
+        icon: Icons.online_prediction,
+        host: CustomModelsPlugin,
+        group: 'train',
+        buildDisplay: (_) => const InferenceCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'load-model',
+        label: 'Load model',
+        fullName: 'Load model from file(s)',
+        runningLabel: 'Loading…',
+        icon: Icons.file_open,
+        host: CustomModelsPlugin,
+        group: 'load',
+        buildDisplay: (_) => const LoadModelCommandDisplay(),
+      ),
+    ];
+  }
+
   @override
   Map<BlocProvider, Bloc> getListeningBlocs(BuildContext context) {
     cancelSubscriptions();
@@ -52,9 +92,7 @@ class CustomModelsPlugin extends BiocentralPlugin with BiocentralDatabasePluginM
 
   @override
   Widget getScreenView(BuildContext context) {
-    return ModelHubView(
-      commandWidgets: getCommandWidgets(),
-    );
+    return const ModelHubView();
   }
 
   @override

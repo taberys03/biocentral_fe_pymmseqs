@@ -1,15 +1,14 @@
 import 'package:biocentral/plugins/active_learning/bloc/al_hub_bloc.dart';
 import 'package:biocentral/plugins/active_learning/presentation/views/al_iteration_result_view.dart';
 import 'package:biocentral/sdk/presentation/style/biocentral_style.dart';
-import 'package:biocentral/sdk/presentation/widgets/biocentral_command_view.dart';
+import 'package:biocentral/plugins/active_learning/active_learning_plugin.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_command_toolbar.dart';
 import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ALHubView extends StatefulWidget {
-  final List<Widget> commandWidgets;
-
-  const ALHubView({required this.commandWidgets, super.key});
+  const ALHubView({super.key});
 
   @override
   State<ALHubView> createState() => _ALHubViewState();
@@ -20,18 +19,22 @@ class _ALHubViewState extends State<ALHubView> with AutomaticKeepAliveClientMixi
   Widget build(BuildContext context) {
     super.build(context);
     return DefaultTabController(
-      length: 2,
+      length: 1,
       child: Scaffold(
         body: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Commands of this tab (IA-04), above the content
+            BiocentralCommandToolbar(
+              actions: BiocentralCommandActions.forHost(context, ALPlugin),
+              groupOrder: ALPlugin.toolbarGroups,
+            ),
             Flexible(
               child: TabBar(
                 labelColor: Theme.of(context).colorScheme.onSurface,
                 unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
                 tabs: const [
                   Tab(icon: Icon(Icons.list_alt), text: 'Campaigns'),
-                  Tab(icon: Icon(Icons.insert_chart), text: 'Commands'),
                 ],
               ),
             ),
@@ -40,12 +43,11 @@ class _ALHubViewState extends State<ALHubView> with AutomaticKeepAliveClientMixi
               builder: (context, state) => _buildDatasetChangeBanner(state),
             ),
             const SizedBox(height: BiocentralSpacing.l),
-            Flexible(
+            const Flexible(
               flex: 5,
               child: TabBarView(
                 children: [
-                  const ALIterationResultView(), // TODO
-                  BiocentralCommandView(commandWidgets: widget.commandWidgets),
+                  ALIterationResultView(), // TODO
                 ],
               ),
             ),

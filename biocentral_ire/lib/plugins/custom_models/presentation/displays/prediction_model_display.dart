@@ -43,15 +43,11 @@ class _PredictionModelDisplayState extends State<PredictionModelDisplay> {
   Widget buildTrainedModel() {
     final TrainingResult? trainingResult = widget.predictionModel.holdOutResult;
     final TestResult? testResult = widget.predictionModel.defaultTestResult;
-    final String databaseType = widget.predictionModel.databaseType?.capitalize() ?? 'Unknown';
-    final String title = "$databaseType-Model: ${widget.predictionModel.modelChoice ?? "Unknown architecture"} - "
-        "${widget.predictionModel.embedderName ?? "Unknown Embeddings"} - "
-        "${widget.predictionModel.protocol?.name ?? "Unknown protocol"}";
-
+    // Name as title, technical details (model · embedder · protocol) below; the model ID is under Model Information
     return buildModelCard(
-      title: title,
+      title: widget.predictionModel.displayName,
       leadingIcon: buildSanityCheckIcon(testResult),
-      subtitle: Text('Model-ID: ${widget.predictionModel.getReadableModelID()}'),
+      subtitle: Text(widget.predictionModel.technicalSummary, style: BiocentralTypography.helper(context)),
       childrenWithTitles: {
         'Model Information': buildModelInformation(),
         'Metrics': buildMetricsDisplay(testResult),

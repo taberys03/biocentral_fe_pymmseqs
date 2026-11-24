@@ -173,7 +173,8 @@ class _BiocentralConfigSelectionState extends State<BiocentralConfigSelection> {
   Widget _buildOptionDecoration({required BiocentralConfigOption option, required Widget child}) {
     return InputDecorator(
       decoration: InputDecoration(
-        labelText: option.name,
+        // Readable label; the original key stays available in the tooltip
+        label: BiocentralTooltip(message: option.name, child: Text(configKeyLabel(option.name))),
         // Add a suffix icon if description is available
         suffixIcon: option.description != null && option.description!.isNotEmpty
             ? BiocentralTooltip(
@@ -251,6 +252,7 @@ class _BiocentralConfigSelectionState extends State<BiocentralConfigSelection> {
           title: '',
           initialValue: currentValue,
           selectableValues: allowedValues.toList(),
+          displayConversion: configValueLabel,
           onChangedCallback: (dynamic value) {
             if (value != currentValue) {
               updateConfig(() {

@@ -31,3 +31,41 @@ String bytesAsFormatString(int bytes) {
 
   return '${size.toStringAsFixed(1)} ${suffixes.last}';
 }
+
+/// Words shown in upper case in config labels and values (display only, the keys and values stay unchanged)
+const Set<String> _configAcronyms = {'fnn', 'cnn', 'gp', 'sgd', 'pca', 'umap', 'l1', 'id'};
+
+String _configWord(String word, {required bool first}) {
+  final String lower = word.toLowerCase();
+  if (_configAcronyms.contains(lower)) {
+    return word.toUpperCase();
+  }
+  if (first && word.isNotEmpty) {
+    return '${word[0].toUpperCase()}${word.substring(1)}';
+  }
+  return word;
+}
+
+/// Readable label of a config key, e.g. 'learning_rate' -> 'Learning rate', 'model_choice' -> 'Model choice'
+String configKeyLabel(String key) {
+  final List<String> words = key.split('_').where((word) => word.isNotEmpty).toList();
+  if (words.isEmpty) {
+    return key;
+  }
+  return [
+    for (int i = 0; i < words.length; i++) _configWord(words[i].toLowerCase(), first: i == 0),
+  ].join(' ');
+}
+
+/// Readable label of a config value. Names with their own capitalization stay as they are ('DeeperFNN', 'LogReg');
+/// snake case is spelled out ('cross_entropy_loss' -> 'Cross entropy loss'), acronyms are upper case ('sgd' -> 'SGD')
+String configValueLabel(dynamic value) {
+  final String text = value.toString();
+  if (text.contains('_')) {
+    return configKeyLabel(text);
+  }
+  if (text != text.toLowerCase()) {
+    return text;
+  }
+  return _configWord(text, first: true);
+}

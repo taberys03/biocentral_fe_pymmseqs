@@ -15,12 +15,15 @@ final class BiocentralCommandExecuteEvent<R> extends BiocentralCommandEvent {
   final Widget Function(BiocentralCommandLog)? visualizeResult;
   final bool autoAccept; // Automatically accept the result after calculation successfully finished
   final String? origin; // UI element that started the command (e.g. command widget name), used to show its running state
+  // Called after the result was accepted (automatically or in the Activity panel), e.g. to offer the next step
+  final VoidCallback? onAccepted;
 
   BiocentralCommandExecuteEvent(
       {required this.command,
       required this.visualizeResult,
       required this.autoAccept,
-      this.origin}); // Function to visualize result (progress)
+      this.origin,
+      this.onAccepted}); // Function to visualize result (progress)
 }
 
 final class BiocentralCommandAcceptResultEvent extends BiocentralCommandEvent {
@@ -88,15 +91,26 @@ class BiocentralCommandBloc extends Bloc<BiocentralCommandEvent, BiocentralComma
   final EventBus _eventBus;
   final BiocentralCommandLogRepository _commandLogRepository;
 
+  VoidCallback? _onAccepted; // Of the current command, see BiocentralCommandExecuteEvent
+
   BiocentralCommandBloc(this._eventBus, this._commandLogRepository) : super(const BiocentralCommandState.idle()) {
     on<BiocentralCommandExecuteEvent>((event, emit) async {
       // TODO CHECK THAT NOTHING IS RUNNING ALREADY
       final commandState = BiocentralCommandState.start(event.command, event.visualizeResult, event.origin);
+      _onAccepted = event.onAccepted;
       emit(commandState);
-      await event.command.execute().forEach((commandLog) {
-        emit(commandState.update(commandLog));
-      });
-      if (event.autoAccept) {
+      try {
+        await event.command.execute().forEach((commandLog) {
+          emit(commandState.update(commandLog));
+        });
+      } catch (e, stackTrace) {
+        // An exception inside the command would otherwise leave it running forever without an error
+        logger.e('Command ${event.command.typeName} failed', error: e, stackTrace: stackTrace);
+        final BiocentralCommandLog lastLog = state.currentCommandLog ?? event.command.initLog();
+        emit(commandState.update(lastLog.errored(error: 'Unexpected error: $e')));
+      }
+      // A failed command keeps its error card in the Activity panel instead of being accepted
+      if (event.autoAccept && !state.isErrored()) {
         add(BiocentralCommandAcceptResultEvent());
       }
     });
@@ -104,10 +118,14 @@ class BiocentralCommandBloc extends Bloc<BiocentralCommandEvent, BiocentralComma
     on<BiocentralCommandAcceptResultEvent>((event, emit) async {
       state._currentCommand?.acceptResult(state.currentCommandLog);
       _commandLogRepository.logCommand(state.currentCommandLog);
+      final VoidCallback? onAccepted = _onAccepted;
+      _onAccepted = null;
       emit(const BiocentralCommandState.idle());
+      onAccepted?.call();
     });
 
     on<BiocentralCommandDiscardResultEvent>((event, emit) async {
+      _onAccepted = null;
       emit(const BiocentralCommandState.idle());
     });
   }

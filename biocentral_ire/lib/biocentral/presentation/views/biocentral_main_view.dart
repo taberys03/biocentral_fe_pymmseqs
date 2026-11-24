@@ -122,7 +122,7 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
     cachedPluginState = pluginState;
     _tabs.clear();
     _tabs.addAll(
-      pluginState.pluginManager.activePlugins.map((plugin) => plugin.getTab()),
+      pluginState.pluginManager.activePlugins.where((plugin) => plugin.hasTab).map((plugin) => plugin.getTab()),
     );
 
     // Instead of creating new controller, update the existing one
@@ -193,7 +193,14 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
                 drawer: useDrawer ? _buildDrawer(context) : null,
                 body: Row(
                   children: [
-                    Expanded(child: _buildBody(pluginState, context)),
+                    Expanded(
+                      child: BiocentralCommandActions(
+                        actions: pluginState.pluginManager.activePlugins
+                            .expand((plugin) => plugin.getCommandActions())
+                            .toList(),
+                        child: _buildBody(pluginState, context),
+                      ),
+                    ),
                     const BiocentralSideBar(),
                   ],
                 ),
@@ -339,7 +346,9 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
   List<Widget> buildTabBarViews(BiocentralPluginState pluginState) {
     final List<Widget> tabBarViews = [];
     tabBarViews.addAll(
-      pluginState.pluginManager.activePlugins.map((plugin) => plugin.getScreenView(context)),
+      pluginState.pluginManager.activePlugins
+          .where((plugin) => plugin.hasTab)
+          .map((plugin) => plugin.getScreenView(context)),
     );
     return tabBarViews;
   }

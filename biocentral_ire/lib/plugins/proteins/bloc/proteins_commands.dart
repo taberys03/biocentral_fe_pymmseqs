@@ -417,6 +417,9 @@ final class ClusterProteinsCommand extends BiocentralCommand<BiocentralDatabaseU
   final double _sequenceIdentityThreshold;
   final DatabaseImportMode _importMode;
 
+  /// Column the cluster assignments are written to, see [clusterColumnName]
+  final String columnName;
+
   ClusterProteinsCommand({
     required BiocentralProjectRepository biocentralProjectRepository,
     required BiocentralAPIRepository apiRepository,
@@ -427,7 +430,30 @@ final class ClusterProteinsCommand extends BiocentralCommand<BiocentralDatabaseU
         _apiRepository = apiRepository,
         _proteinRepository = proteinRepository,
         _sequenceIdentityThreshold = sequenceIdentityThreshold,
-        _importMode = importMode;
+        _importMode = importMode,
+        columnName = clusterColumnName(
+          threshold: sequenceIdentityThreshold,
+          importMode: importMode,
+          existingColumns: proteinRepository.getAllCustomAttributeKeys(),
+        );
+
+  /// "MMseqs2-Cluster-30%". [DatabaseImportMode.overwrite] replaces an existing column of that name,
+  /// [DatabaseImportMode.merge] keeps it and adds a new one ("MMseqs2-Cluster-30% (2)")
+  static String clusterColumnName({
+    required double threshold,
+    required DatabaseImportMode importMode,
+    required Set<String> existingColumns,
+  }) {
+    final String baseName = 'MMseqs2-Cluster-${(threshold * 100).round()}%';
+    if (importMode == DatabaseImportMode.overwrite || !existingColumns.contains(baseName)) {
+      return baseName;
+    }
+    int number = 2;
+    while (existingColumns.contains('$baseName ($number)')) {
+      number++;
+    }
+    return '$baseName ($number)';
+  }
 
   @override
   Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<Protein>>> execute() async* {
@@ -444,15 +470,17 @@ final class ClusterProteinsCommand extends BiocentralCommand<BiocentralDatabaseU
 
     final biocentralAPI = _apiRepository.getBiocentralAPI();
 
+    // The clustering API rejects duplicate sequences; identical sequences share a cluster anyway
+    final uniqueSequences = UniqueSequences.of(sequenceData);
     final biocentralTask = await biocentralAPI.cluster(
-      sequenceData: sequenceData,
+      sequenceData: uniqueSequences.sequences,
       sequenceIdentityThreshold: _sequenceIdentityThreshold,
     );
 
     Map<String, List<String>> clusters = {};
     await for (final (dto, clusterResult) in biocentralTask.run()) {
       if (clusterResult != null) {
-        clusters = clusterResult;
+        clusters = uniqueSequences.expandClusters(clusterResult);
       }
     }
 
@@ -468,10 +496,7 @@ final class ClusterProteinsCommand extends BiocentralCommand<BiocentralDatabaseU
       }
     });
 
-    final update = await _proteinRepository.addCustomAttributes(
-      'MMseqs2-Cluster-${(_sequenceIdentityThreshold * 100).toInt()}%',
-      proteinClusterMapping,
-    );
+    final update = await _proteinRepository.addCustomAttributes(columnName, proteinClusterMapping);
 
     yield log.finish(
       result: BiocentralCommandResult(update, update.serialize()),

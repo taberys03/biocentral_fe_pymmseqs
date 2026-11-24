@@ -1,9 +1,8 @@
-import 'dart:typed_data';
-
 import 'package:biocentral/sdk/domain/biocentral_project_repository.dart';
 import 'package:biocentral/sdk/util/constants.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:widgets_to_image/widgets_to_image.dart';
 
@@ -61,6 +60,19 @@ Future<void> exportWidgetAsPng(
 
   if (bytes == null) {
     messenger.showSnackBar(const SnackBar(content: Text('Failed to capture plot image')));
+    return;
+  }
+
+  // Browsers have no save dialog (saveFile is not implemented there): the plot is downloaded under its default name
+  if (kIsWeb) {
+    final saveEither = await projectRepository.handleExternalSave(
+      fileName: defaultFileName,
+      bytesFunction: () async => bytes,
+    );
+    saveEither.match(
+      (error) => messenger.showSnackBar(SnackBar(content: Text('Failed to export plot: ${error.message}'))),
+      (_) => messenger.showSnackBar(SnackBar(content: Text('Plot downloaded as $defaultFileName'))),
+    );
     return;
   }
 

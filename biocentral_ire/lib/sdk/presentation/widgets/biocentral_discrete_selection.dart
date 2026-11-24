@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:flutter/material.dart';
@@ -43,6 +45,20 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
   void initState() {
     super.initState();
     _selection = widget.initialValue;
+    _selectSingleValue();
+  }
+
+  /// A single option is shown as read-only text, so it is selected without a click
+  void _selectSingleValue() {
+    if (widget.selectableValues.length != 1) {
+      return;
+    }
+    final T value = widget.selectableValues.single;
+    if (_selection != value && _isEnabled(value)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) onSelection(value);
+      });
+    }
   }
 
   @override
@@ -51,6 +67,7 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
     if (widget.initialValue != oldWidget.initialValue) {
       _selection = widget.initialValue;
     }
+    _selectSingleValue();
   }
 
   void onSelection(T? selected) {
@@ -68,12 +85,51 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
 
   @override
   Widget build(BuildContext context) {
+    if (widget.selectableValues.length == 1) {
+      return _withReasons(buildSingleValue());
+    }
     if (widget.selectableValues.length <= Constants.discreteSelectionThreshold && widget.direction == Axis.vertical) {
       return buildVertical(); // Reasons are shown as subtitles of the radio tiles
     }
-    final Widget selection = widget.selectableValues.length > Constants.discreteSelectionThreshold
-        ? buildDropdown()
-        : buildHorizontal();
+    if (widget.selectableValues.length > Constants.discreteSelectionThreshold) {
+      return _withReasons(buildDropdown());
+    }
+    // Segmented buttons only if every label fits on one line, otherwise the dropdown
+    return LayoutBuilder(
+      builder: (context, constraints) => _withReasons(
+        _segmentsFit(context, constraints.maxWidth) ? buildHorizontal() : buildDropdown(),
+      ),
+    );
+  }
+
+  // Material 3 segment metrics: horizontal padding per side and the check mark of the selected segment
+  static const double _segmentPadding = BiocentralSpacing.m;
+  static const double _segmentCheckWidth = 18 + BiocentralSpacing.s;
+
+  /// Segments of a [SegmentedButton] share the width of the widest one; the InputDecorator adds its padding
+  bool _segmentsFit(BuildContext context, double maxWidth) {
+    if (!maxWidth.isFinite) {
+      return true;
+    }
+    final TextStyle? style = Theme.of(context).textTheme.labelLarge;
+    final TextScaler textScaler = MediaQuery.textScalerOf(context);
+    double widestLabel = 0;
+    for (final value in widget.selectableValues) {
+      final painter = TextPainter(
+        text: TextSpan(text: widget.displayConversion(value), style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      widestLabel = max(widestLabel, painter.width);
+      painter.dispose();
+    }
+    final double segmentWidth = widestLabel + 2 * _segmentPadding + _segmentCheckWidth + 1;
+    final double decoratorPadding = 2 * BiocentralSpacing.l;
+    return segmentWidth * widget.selectableValues.length + decoratorPadding <= maxWidth;
+  }
+
+  Widget _withReasons(Widget selection) {
     final List<String> reasons = widget.selectableValues
         .map((value) {
           final reason = _reasonFor(value);
@@ -92,6 +148,21 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
         const SizedBox(height: BiocentralSpacing.xs),
         ...reasons.map((reason) => Text(reason, style: BiocentralTypography.helper(context))),
       ],
+    );
+  }
+
+  /// Only one option: read-only text instead of a button that can't change anything
+  Widget buildSingleValue() {
+    final Widget value = Text(
+      widget.displayConversion(widget.selectableValues.single),
+      style: Theme.of(context).textTheme.bodyLarge,
+    );
+    if (widget.title.isEmpty) {
+      return value;
+    }
+    return InputDecorator(
+      decoration: InputDecoration(labelText: widget.title),
+      child: value,
     );
   }
 

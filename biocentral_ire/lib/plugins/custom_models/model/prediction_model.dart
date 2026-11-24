@@ -5,6 +5,8 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
 class PredictionModel extends Equatable {
+  /// Name given by the user when training (display only, stored in the project, not sent to the server)
+  final String? name;
   final Map<String, dynamic>? _config;
   final BiotrainerModelResult? modelResult;
   final String? databaseType;
@@ -21,6 +23,7 @@ class PredictionModel extends Equatable {
     required this.checkpoints,
     required this.trainingStatus,
     Map<String, dynamic>? config,
+    this.name,
   }) : _config = config;
 
   static PredictionModel fromTrainingConfig(Map<String, dynamic> trainingConfig) {
@@ -35,7 +38,8 @@ class PredictionModel extends Equatable {
   }
 
   const PredictionModel.empty()
-      : _config = null,
+      : name = null,
+        _config = null,
         modelResult = null,
         databaseType = null,
         trainingLogs = const [],
@@ -43,6 +47,7 @@ class PredictionModel extends Equatable {
         trainingStatus = null;
 
   PredictionModel copyWith({
+    name,
     config,
     databaseType,
     modelResult,
@@ -52,6 +57,7 @@ class PredictionModel extends Equatable {
     trainingStatus,
   }) {
     return PredictionModel(
+      name: name ?? this.name,
       config: config ?? _config,
       databaseType: databaseType ?? this.databaseType,
       modelResult: modelResult ?? this.modelResult,
@@ -70,6 +76,7 @@ class PredictionModel extends Equatable {
     final trainingLogs = map['training_logs'] as List? ?? <String>[];
     final trainingStatus = BiocentralTaskStatus.finished;
     return PredictionModel(
+      name: map['name']?.toString(),
       config: config != null ? Map<String, dynamic>.from(config) : null,
       databaseType: databaseType,
       modelResult: modelResult,
@@ -105,6 +112,7 @@ class PredictionModel extends Equatable {
     }
 
     return PredictionModel(
+        name: name,
         config: biotrainerResult.configMap() ?? _config,
         modelResult: biotrainerResult,
         databaseType: databaseType,
@@ -138,6 +146,45 @@ class PredictionModel extends Equatable {
     return modelID;
   }
 
+  /// Embedder without the organisation prefix, e.g. 'Rostlab/prot_t5_xl_uniref50' -> 'ProtT5'
+  static String embedderShortName(String embedderName) {
+    final CommonEmbedder? known = CommonEmbedder.values.where((e) => e.wireName == embedderName).firstOrNull;
+    if (known == CommonEmbedder.ONE_HOT_ENCODING) {
+      return 'One-hot';
+    }
+    if (known != null) {
+      return known.name.replaceAll('_', ' ');
+    }
+    return embedderName.split('/').last;
+  }
+
+  /// Default name for the Train model dialog, e.g. 'toxicity · FNN · ProtT5'
+  static String defaultName({String? target, String? modelChoice, String? embedderName}) {
+    return [
+      if (target != null && target.isNotEmpty) target,
+      if (modelChoice != null && modelChoice.isNotEmpty) modelChoice,
+      if (embedderName != null && embedderName.isNotEmpty) embedderShortName(embedderName),
+    ].join(' · ');
+  }
+
+  /// Title in the model list: the given name, otherwise one built from the model and embedder
+  String get displayName {
+    if (name != null && name!.trim().isNotEmpty) {
+      return name!.trim();
+    }
+    final String fallback = defaultName(modelChoice: modelChoice, embedderName: embedderName);
+    return fallback.isNotEmpty ? fallback : 'Model';
+  }
+
+  /// Technical details for the subtitle: model · embedder · protocol
+  String get technicalSummary {
+    return [
+      modelChoice ?? 'Unknown architecture',
+      embedderName ?? 'Unknown embedder',
+      protocol?.name ?? 'Unknown protocol',
+    ].join(' · ');
+  }
+
   bool isEmpty() {
     return !isNotEmpty();
   }
@@ -153,12 +200,14 @@ class PredictionModel extends Equatable {
       'Type': databaseType?.toString() ?? 'Unknown',
       'Training Protocol': protocol?.name ?? 'Unknown',
       'Model Hash': modelHash ?? 'Unknown',
+      'Model ID': getReadableModelID(),
     };
   }
 
   Map<String, dynamic> serialize() {
     // Checkpoints are not included at the moment
     return {
+      'name': name,
       'config': _config,
       'database_type': databaseType,
       'model_result': modelResult?.serialize(),
@@ -168,5 +217,5 @@ class PredictionModel extends Equatable {
   }
 
   @override
-  List<Object?> get props => [_config, databaseType, modelResult, trainingLogs, trainingStatus];
+  List<Object?> get props => [name, _config, databaseType, modelResult, trainingLogs, trainingStatus];
 }

@@ -10,6 +10,10 @@ class BiocentralFilePathSelection extends StatelessWidget {
   final List<String>? allowedExtensions;
   final bool pickForExport;
 
+  /// Browsers have no save dialog: a file is saved as a download under its default name.
+  /// Export forms show [defaultName] instead of a picker and don't ask for a path
+  static bool get savesToDownloads => kIsWeb;
+
   const BiocentralFilePathSelection({
     required this.defaultName,
     required this.fileSelectedCallback,
@@ -42,6 +46,12 @@ class BiocentralFilePathSelection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (pickForExport && savesToDownloads) {
+      return Text(
+        'Your browser saves the file as $defaultName to its downloads folder.',
+        style: Theme.of(context).textTheme.bodyMedium,
+      );
+    }
     return InputDecorator(
       decoration: InputDecoration(
         labelText: 'Select file path..',

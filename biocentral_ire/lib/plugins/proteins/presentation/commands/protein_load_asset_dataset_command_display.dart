@@ -30,6 +30,8 @@ class _ProteinLoadAssetDatasetCommandDisplayState extends State<ProteinLoadAsset
   void initState() {
     super.initState();
     registerForTutorials([AnalyzeExampleDatasetTutorial]);
+    // The first dataset (FLIP Meltome) is preselected, so the dialog can be started right away
+    _selectedAssetDataset = widget.assetDatasets.firstOrNull;
   }
 
   /// Required inputs that are still missing, in form order

@@ -2,6 +2,7 @@ import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/plugins/custom_models/bloc/model_hub_bloc.dart';
 import 'package:biocentral/plugins/custom_models/bloc/models_commands.dart';
 import 'package:biocentral/plugins/custom_models/data/custom_models_service_api.dart';
+import 'package:biocentral/plugins/custom_models/model/prediction_model.dart';
 import 'package:biocentral/plugins/proteins/domain/protein_repository.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/bloc/biocentral_command_availability.dart';
@@ -36,6 +37,29 @@ class _TrainModelCommandDisplayState extends State<TrainModelCommandDisplay> {
   BiocentralConfig? _protocolConfig;
 
   Future<BiocentralConfig?>? _protocolConfigFuture;
+
+  /// Optional model name, prefilled from the selections until the user edits it
+  final TextEditingController _modelNameController = TextEditingController();
+  bool _modelNameEdited = false;
+
+  @override
+  void dispose() {
+    _modelNameController.dispose();
+    super.dispose();
+  }
+
+  String _defaultModelName() {
+    return PredictionModel.defaultName(
+      target: _selectedTargetColumn?.name,
+      modelChoice: _protocolConfig?.currentValueForKey('model_choice')?.toString(),
+      embedderName: _selectedEmbedder?.wireName,
+    );
+  }
+
+  String _modelName() {
+    final String name = _modelNameController.text.trim();
+    return name.isNotEmpty ? name : _defaultModelName();
+  }
 
   @override
   void initState() {
@@ -93,6 +117,7 @@ class _TrainModelCommandDisplayState extends State<TrainModelCommandDisplay> {
         targetColumn: _selectedTargetColumn!,
         setColumn: _selectedSetColumn!,
         trainingConfiguration: filteredConfig,
+        modelName: _modelName(),
       );
     }
     return null;
@@ -172,6 +197,7 @@ class _TrainModelCommandDisplayState extends State<TrainModelCommandDisplay> {
               withCondition(condition: _selectedEmbedder != null, childFunction: () => buildEmbeddingTypeSelection()),
               withCondition(condition: _selectedEmbeddingType != null, childFunction: () => buildProtocolSelection()),
               withCondition(condition: _selectedProtocol != null, childFunction: () => buildProtocolConfigSelection()),
+              withCondition(condition: _selectedEmbedder != null, childFunction: () => buildModelNameField()),
             ].withPadding(
               const Padding(
                 padding: EdgeInsetsGeometry.all(8.0),
@@ -248,6 +274,24 @@ class _TrainModelCommandDisplayState extends State<TrainModelCommandDisplay> {
     );
   }
 
+  Widget buildModelNameField() {
+    final String defaultName = _defaultModelName();
+    if (!_modelNameEdited && _modelNameController.text != defaultName) {
+      // Not during build: updating the controller rebuilds the text field
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_modelNameEdited) _modelNameController.text = defaultName;
+      });
+    }
+    return TextField(
+      controller: _modelNameController,
+      decoration: const InputDecoration(
+        labelText: 'Model name (optional)',
+        helperText: 'Shown in the model list',
+      ),
+      onChanged: (value) => setState(() => _modelNameEdited = value.trim().isNotEmpty),
+    );
+  }
+
   Widget buildEmbedderSelection() {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -255,16 +299,24 @@ class _TrainModelCommandDisplayState extends State<TrainModelCommandDisplay> {
       children: [
         const Text('Which embedder model do you want to use?'),
         Flexible(
-          child: BiocentralDiscreteSelection(
-            title: 'Select Embedder Model',
-            initialValue: _selectedEmbedder,
-            selectableValues: CommonEmbedder.values.toList(),
-            displayConversion: (embedder) => embedder.displayName(),
-            onChangedCallback: (embedder) {
-              setState(() {
-                _selectedEmbedder = embedder;
-              });
-            },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: BiocentralDiscreteSelection(
+                  title: 'Select Embedder Model',
+                  initialValue: _selectedEmbedder,
+                  selectableValues: CommonEmbedder.values.toList(),
+                  displayConversion: (embedder) => embedder.displayName(),
+                  onChangedCallback: (embedder) {
+                    setState(() {
+                      _selectedEmbedder = embedder;
+                    });
+                  },
+                ),
+              ),
+              const BiocentralHelpIcon(HelpTexts.embedder),
+            ],
           ),
         ),
       ],
@@ -308,22 +360,30 @@ class _TrainModelCommandDisplayState extends State<TrainModelCommandDisplay> {
           height: 8,
         ),
         Flexible(
-          child: BiocentralDiscreteSelection(
-            title: 'Prediction Protocol',
-            initialValue: _selectedProtocol,
-            selectableValues: getPotentialProtocols().toList(),
-            displayConversion: (protocol) => protocol.trainingType(),
-            onChangedCallback: (protocol) {
-              setState(() {
-                _selectedProtocol = protocol;
-                _protocolConfig = null;
-                // Rebuild once the options are loaded, so the start button and its hint update
-                _protocolConfigFuture = loadProtocolConfig(apiRepository)
-                  ..then((_) {
-                    if (mounted) setState(() {});
-                  });
-              });
-            },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: BiocentralDiscreteSelection(
+                  title: 'Prediction Protocol',
+                  initialValue: _selectedProtocol,
+                  selectableValues: getPotentialProtocols().toList(),
+                  displayConversion: (protocol) => protocol.trainingType(),
+                  onChangedCallback: (protocol) {
+                    setState(() {
+                      _selectedProtocol = protocol;
+                      _protocolConfig = null;
+                      // Rebuild once the options are loaded, so the start button and its hint update
+                      _protocolConfigFuture = loadProtocolConfig(apiRepository)
+                        ..then((_) {
+                          if (mounted) setState(() {});
+                        });
+                    });
+                  },
+                ),
+              ),
+              const BiocentralHelpIcon(HelpTexts.protocol),
+            ],
           ),
         ),
       ],

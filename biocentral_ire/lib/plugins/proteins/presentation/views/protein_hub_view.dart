@@ -1,14 +1,13 @@
 import 'package:biocentral/plugins/proteins/presentation/views/protein_database_view.dart';
-import 'package:biocentral/sdk/presentation/widgets/biocentral_command_view.dart';
+import 'package:biocentral/plugins/proteins/protein_plugin.dart';
 import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_command_toolbar.dart';
 import 'package:flutter/material.dart';
 
 import 'package:biocentral/plugins/proteins/presentation/views/protein_insights_view.dart';
 
 class ProteinHubView extends StatefulWidget {
-  final List<Widget> commandWidgets;
-
-  const ProteinHubView({required this.commandWidgets, super.key});
+  const ProteinHubView({super.key});
 
   @override
   State<ProteinHubView> createState() => _ProteinHubViewState();
@@ -21,30 +20,30 @@ class _ProteinHubViewState extends State<ProteinHubView> with AutomaticKeepAlive
   Widget build(BuildContext context) {
     super.build(context);
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Scaffold(
         body: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Flexible(
-              child: TabBar(
-                labelColor: Theme.of(context).colorScheme.onSurface,
-                unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                tabs: const [
-                  Tab(icon: Icon(Icons.list_alt), text: 'Database'),
-                  Tab(icon: Icon(Icons.auto_graph), text: 'Insights'),
-                  Tab(icon: Icon(Icons.insert_chart), text: 'Commands'),
-                ],
-              ),
+            // Commands of this tab (IA-04), above the content
+            BiocentralCommandToolbar(
+              actions: BiocentralCommandActions.forHost(context, ProteinPlugin),
+              groupOrder: ProteinPlugin.toolbarGroups,
+            ),
+            TabBar(
+              labelColor: Theme.of(context).colorScheme.onSurface,
+              unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+              tabs: const [
+                Tab(icon: Icon(Icons.list_alt), text: 'Database'),
+                Tab(icon: Icon(Icons.auto_graph), text: 'Insights'),
+              ],
             ),
             const SizedBox(height: BiocentralSpacing.l),
-            Flexible(
-              flex: 5,
+            Expanded(
               child: TabBarView(
                 children: [
                   ProteinDatabaseView(key: _proteinDatabaseViewState, onProteinSelected: (protein) => null), // TODO
                   const ProteinInsightsView(),
-                  BiocentralCommandView(commandWidgets: widget.commandWidgets),
                 ],
               ),
             ),

@@ -26,7 +26,7 @@ class _ALExportCampaignCommandDisplayState extends State<ALExportCampaignCommand
     if (_selectedCampaign == null) {
       missing.add('Choose a campaign first.');
     }
-    if (_exportPath == null) {
+    if (_exportPath == null && !BiocentralFilePathSelection.savesToDownloads) {
       missing.add('Choose where to save first.');
     }
     return missing;
@@ -36,11 +36,12 @@ class _ALExportCampaignCommandDisplayState extends State<ALExportCampaignCommand
     if (missingInputs().isNotEmpty) {
       return null;
     }
-    if (_selectedCampaign != null && _exportPath != null) {
+    final String? filePath = _exportPath ?? (BiocentralFilePathSelection.savesToDownloads ? _defaultFileName : null);
+    if (_selectedCampaign != null && filePath != null) {
       return ALExportCampaignCommand(
         projectRepository: context.read<BiocentralProjectRepository>(),
         campaign: _selectedCampaign!,
-        filePath: _exportPath!,
+        filePath: filePath,
       );
     }
     return null;
@@ -78,8 +79,10 @@ class _ALExportCampaignCommandDisplayState extends State<ALExportCampaignCommand
     );
   }
 
+  String get _defaultFileName => 'campaign_${_selectedCampaign?.config.name ?? 'export'}.json';
+
   Widget buildParameterSelection(List<ALCampaign> campaigns) {
-    final defaultFileName = 'campaign_${_selectedCampaign?.config.name ?? 'export'}.json';
+    final defaultFileName = _defaultFileName;
     return Padding(
       padding: const EdgeInsets.all(10.0),
       child: Column(

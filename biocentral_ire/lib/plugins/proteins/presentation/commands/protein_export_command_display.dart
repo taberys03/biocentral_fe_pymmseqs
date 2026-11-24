@@ -19,7 +19,7 @@ class _ProteinExportCommandDisplayState extends State<ProteinExportCommandDispla
   /// Required inputs that are still missing, in form order
   List<String> missingInputs() {
     final List<String> missing = [];
-    if (_exportPath == null) {
+    if (_exportPath == null && !BiocentralFilePathSelection.savesToDownloads) {
       missing.add('Choose where to save first.');
     }
     return missing;
@@ -29,11 +29,11 @@ class _ProteinExportCommandDisplayState extends State<ProteinExportCommandDispla
     if (missingInputs().isNotEmpty) {
       return null;
     }
-    if (_exportPath != null) {
+    if (_exportPath != null || BiocentralFilePathSelection.savesToDownloads) {
       return ExportProteinsCommand(
         biocentralProjectRepository: context.read(),
         proteinRepository: context.read(),
-        filePath: _exportPath!,
+        filePath: _exportPath ?? '', // Not used for a browser download
       );
     }
     return null;
@@ -62,7 +62,8 @@ class _ProteinExportCommandDisplayState extends State<ProteinExportCommandDispla
       child: Column(
         children: [
           BiocentralFilePathSelection(
-            defaultName: _exportPath ?? '/path/to/fasta',
+            defaultName: _exportPath ??
+                (BiocentralFilePathSelection.savesToDownloads ? 'proteins.fasta' : '/path/to/fasta'),
             allowedExtensions: ['fasta'],
             fileSelectedCallback: (xFile, path) => setState(() {
               _exportPath = path;

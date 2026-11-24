@@ -51,6 +51,67 @@ class ALPlugin extends BiocentralPlugin
     ];
   }
 
+  /// Toolbar groups of the Active Learning tab, in display order
+  static const List<String> toolbarGroups = ['campaign', 'iterate', 'file'];
+
+  @override
+  List<BiocentralCommandAction> getCommandActions() {
+    return [
+      BiocentralCommandAction(
+        id: 'new-campaign',
+        label: 'New campaign',
+        fullName: 'Start a new active learning campaign',
+        runningLabel: 'Starting…',
+        icon: Icons.model_training_outlined,
+        host: ALPlugin,
+        group: 'campaign',
+        pinned: true,
+        buildDisplay: (_) => const NewALCampaignCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'run-iteration',
+        label: 'Run iteration',
+        fullName: 'Run new active learning iteration',
+        runningLabel: 'Running…',
+        icon: Icons.newspaper,
+        host: ALPlugin,
+        group: 'iterate',
+        pinned: true,
+        buildDisplay: (_) => const ALIterationCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'add-lab-results',
+        label: 'Add lab results',
+        fullName: 'Add experimental data to campaign',
+        runningLabel: 'Adding…',
+        icon: Icons.new_label,
+        host: ALPlugin,
+        group: 'iterate',
+        buildDisplay: (_) => const AddExperimentalDataCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'export-campaign',
+        label: 'Export',
+        fullName: 'Export campaign',
+        runningLabel: 'Exporting…',
+        icon: Icons.save,
+        host: ALPlugin,
+        group: 'file',
+        buildDisplay: (_) => const ALExportCampaignCommandDisplay(),
+      ),
+      BiocentralCommandAction(
+        id: 'import-campaign',
+        label: 'Import',
+        fullName: 'Import campaign',
+        runningLabel: 'Importing…',
+        icon: Icons.file_open,
+        host: ALPlugin,
+        group: 'file',
+        buildDisplay: (_) => const ALImportCampaignCommandDisplay(),
+      ),
+    ];
+  }
+
   @override
   Map<BlocProvider, Bloc> getListeningBlocs(BuildContext context) {
     cancelSubscriptions();
@@ -70,9 +131,7 @@ class ALPlugin extends BiocentralPlugin
 
   @override
   Widget getScreenView(BuildContext context) {
-    return ALHubView(
-      commandWidgets: getCommandWidgets(),
-    );
+    return const ALHubView();
   }
 
   @override
