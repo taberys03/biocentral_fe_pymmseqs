@@ -3,15 +3,17 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_collection/built_collection.dart';
-import 'package:biocentral_api/src/model/prediction.dart';
-import 'package:biocentral_api/src/model/biotrainer_inference_result.dart';
 import 'package:biocentral_api/src/model/biotrainer_model_result.dart';
 import 'package:biocentral_api/src/model/embedding_progress.dart';
+import 'package:biocentral_api/src/model/active_learning_screening_simulation_result.dart';
+import 'package:biocentral_api/src/model/hbi_progress.dart';
+import 'package:built_collection/built_collection.dart';
+import 'package:biocentral_api/src/model/hbi_leakage_result.dart';
+import 'package:biocentral_api/src/model/prediction.dart';
+import 'package:biocentral_api/src/model/biotrainer_inference_result.dart';
 import 'package:biocentral_api/src/model/biotrainer_model_update.dart';
 import 'package:biocentral_api/src/model/task_status.dart';
 import 'package:biocentral_api/src/model/active_learning_iteration_result.dart';
-import 'package:biocentral_api/src/model/active_learning_screening_simulation_result.dart';
 import 'package:biocentral_api/src/model/sequence_data.dart';
 import 'package:biocentral_api/src/model/projection_result.dart';
 import 'package:built_value/built_value.dart';
@@ -33,6 +35,8 @@ part 'task_dto.g.dart';
 /// * [embeddings] 
 /// * [embeddingsFile] 
 /// * [clusteredData] 
+/// * [hbiProgress] 
+/// * [hbiResult] 
 /// * [projectionResult] 
 /// * [alIterationResult] 
 /// * [alSimulationResult] 
@@ -71,6 +75,12 @@ abstract class TaskDTO implements Built<TaskDTO, TaskDTOBuilder> {
 
   @BuiltValueField(wireName: r'clustered_data')
   BuiltMap<String, BuiltList<String>>? get clusteredData;
+
+  @BuiltValueField(wireName: r'hbi_progress')
+  HBIProgress? get hbiProgress;
+
+  @BuiltValueField(wireName: r'hbi_result')
+  HBILeakageResult? get hbiResult;
 
   @BuiltValueField(wireName: r'projection_result')
   ProjectionResult? get projectionResult;
@@ -177,6 +187,20 @@ class _$TaskDTOSerializer implements PrimitiveSerializer<TaskDTO> {
       yield serializers.serialize(
         object.clusteredData,
         specifiedType: const FullType.nullable(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(String)])]),
+      );
+    }
+    if (object.hbiProgress != null) {
+      yield r'hbi_progress';
+      yield serializers.serialize(
+        object.hbiProgress,
+        specifiedType: const FullType.nullable(HBIProgress),
+      );
+    }
+    if (object.hbiResult != null) {
+      yield r'hbi_result';
+      yield serializers.serialize(
+        object.hbiResult,
+        specifiedType: const FullType.nullable(HBILeakageResult),
       );
     }
     if (object.projectionResult != null) {
@@ -310,6 +334,22 @@ class _$TaskDTOSerializer implements PrimitiveSerializer<TaskDTO> {
           if (valueDes == null) continue;
           result.clusteredData.replace(valueDes);
           break;
+        case r'hbi_progress':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(HBIProgress),
+          ) as HBIProgress?;
+          if (valueDes == null) continue;
+          result.hbiProgress.replace(valueDes);
+          break;
+        case r'hbi_result':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(HBILeakageResult),
+          ) as HBILeakageResult?;
+          if (valueDes == null) continue;
+          result.hbiResult.replace(valueDes);
+          break;
         case r'projection_result':
           final valueDes = serializers.deserialize(
             value,
@@ -362,4 +402,5 @@ class _$TaskDTOSerializer implements PrimitiveSerializer<TaskDTO> {
     return result.build();
   }
 }
+
 

@@ -51,6 +51,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(GetMissingEmbeddingsRequest.serializer)
       ..add(GetMissingEmbeddingsResponse.serializer)
       ..add(GetProjectionConfigResponse.serializer)
+      ..add(HBILeakageCheckRequest.serializer)
+      ..add(HBILeakageResult.serializer)
+      ..add(HBIProgress.serializer)
       ..add(HTTPValidationError.serializer)
       ..add(ImportDatasetRequest.serializer)
       ..add(ImportDatasetResponse.serializer)
@@ -152,6 +155,18 @@ Serializers _$serializers = (Serializers().toBuilder()
             const FullType(BuiltList, const [const FullType(String)])
           ]),
           () => MapBuilder<String, BuiltList<String>>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(BootstrappedMetric)]),
+          () => ListBuilder<BootstrappedMetric>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType(BuiltList, const [const FullType(String)])
+          ]),
+          () => MapBuilder<String, BuiltList<String>>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(SeedHBIResult)]),
+          () => ListBuilder<SeedHBIResult>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(LocationInner)]),
           () => ListBuilder<LocationInner>())
@@ -397,6 +412,25 @@ Serializers _$serializers = (Serializers().toBuilder()
             const FullType.nullable(JsonObject)
           ]),
           () => MapBuilder<String, JsonObject?>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(SeedSplit)]),
+          () => ListBuilder<SeedSplit>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltMap, const [const FullType(String), const FullType(String)]),
+          () => MapBuilder<String, String>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType.nullable(JsonObject)
+          ]),
+          () => MapBuilder<String, JsonObject?>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType(BuiltList, const [const FullType(String)])
+          ]),
+          () => MapBuilder<String, BuiltList<String>>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(SeedSplit)]),
           () => ListBuilder<SeedSplit>())

@@ -4,6 +4,8 @@ import 'package:biocentral_api/src/model/cluster_hbi_response.dart';
 import 'package:biocentral_api/src/model/config_options_response.dart';
 import 'package:biocentral_api/src/model/config_verification_request.dart';
 import 'package:biocentral_api/src/model/config_verification_response.dart';
+import 'package:biocentral_api/src/model/hbi_leakage_check_request.dart';
+import 'package:biocentral_api/src/model/hbi_leakage_result.dart';
 import 'package:biocentral_api/src/model/prediction.dart';
 import 'package:biocentral_api/src/model/biotrainer_model_result.dart';
 import 'package:biocentral_api/src/model/seed_split.dart';
@@ -41,6 +43,18 @@ class _InferenceDtoHandler extends DtoHandler<Map<String, List<Prediction>>> {
     for (final dto in dtos) {
       if (dto.status == TaskStatus.FINISHED) {
         return dto.predictions?.toMap().map((k, v) => MapEntry(k, v.toList()));
+      }
+    }
+    return null;
+  }
+}
+
+class _HBILeakageCheckDtoHandler extends DtoHandler<HBILeakageResult> {
+  @override
+  HBILeakageResult? handle(List<TaskDTO> dtos) {
+    for (final dto in dtos) {
+      if (dto.status == TaskStatus.FINISHED) {
+        return dto.hbiResult;
       }
     }
     return null;
@@ -203,6 +217,54 @@ class CustomModelsClient {
       splitHBISeedScanRequest: request.build(),
     );
     return resp.data;
+  }
+
+  /// Leakage check as a background task: cluster HBI ([clusters], or a new clustering at
+  /// [sequenceIdentityThreshold]) and split HBI per seed. Progress arrives as `TaskDTO.hbiProgress`.
+  /// The server keeps only the newest check per client; older ones end as FAILED
+  Future<BiocentralServerTask<HBILeakageResult>> splitHbiCheck({
+    required gen.BiocentralApi api,
+    required Map<String, String> sequences,
+    required Map<String, dynamic> labels,
+    Map<String, List<String>>? clusters,
+    num sequenceIdentityThreshold = 0.3,
+    Map<int, (List<String>, List<String>)> splits = const {},
+    num evalueCutoff = 0.001,
+    num minSeqId = 0.0,
+    bool isNumeric = false,
+    int iterations = 30,
+  }) async {
+    final cmApi = api.getCustomModelsApi();
+    final request = HBILeakageCheckRequestBuilder()
+      ..sequences = MapBuilder<String, String>(sequences)
+      ..labels = MapBuilder<String, JsonObject?>(_toJsonObjects(labels))
+      ..sequenceIdentityThreshold = sequenceIdentityThreshold
+      ..splits = ListBuilder<SeedSplit>(
+        splits.entries.map(
+          (entry) => SeedSplit((b) => b
+            ..seed = entry.key
+            ..trainIds = ListBuilder<String>(entry.value.$1)
+            ..queryIds = ListBuilder<String>(entry.value.$2)),
+        ),
+      )
+      ..evalueCutoff = evalueCutoff
+      ..minSeqId = minSeqId
+      ..isNumeric = isNumeric
+      ..iterations = iterations;
+    if (clusters != null) {
+      request.clusters = MapBuilder<String, BuiltList<String>>(
+        clusters.map((rep, members) => MapEntry(rep, BuiltList<String>(members))),
+      );
+    }
+
+    final taskId = await submitTask(
+      () => cmApi.splitHbiCheckApiV1CustomModelsServiceSplitHbiCheckPost(hBILeakageCheckRequest: request.build()),
+    );
+    return BiocentralServerTask<HBILeakageResult>(
+      taskId: taskId,
+      api: api,
+      dtoHandler: _HBILeakageCheckDtoHandler(),
+    );
   }
 
   Map<String, JsonObject?> _toJsonObjects(Map<String, dynamic> values) {

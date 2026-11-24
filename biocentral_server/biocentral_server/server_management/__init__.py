@@ -15,6 +15,9 @@ from .shared_endpoint_models import (
     ActiveLearningIterationResult,
     ActiveLearningScreeningSimulationResult,
     ProjectionResult,
+    SeedHBIResult,
+    HBIProgress,
+    HBILeakageResult,
 )
 from .request_validation import validate_embedder_name
 from .embedding_database import EmbeddingDatabaseFactory, EmbeddingsDatabase

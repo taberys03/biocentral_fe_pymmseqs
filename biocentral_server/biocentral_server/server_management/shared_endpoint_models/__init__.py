@@ -1,6 +1,7 @@
 from .projection_result import ProjectionResult
 from .response_models import StartTaskResponse
 from .embedding_progress import EmbeddingProgress
+from .hbi_models import SeedHBIResult, HBIProgress, HBILeakageResult
 from .prediction_model import Prediction, MutationPrediction
 from .error_models import ErrorResponse, NotFoundErrorResponse
 from .al_result import (
@@ -20,4 +21,7 @@ __all__ = [
     "ActiveLearningScreeningSimulationResult",
     "EmbeddingProgress",
     "ProjectionResult",
+    "SeedHBIResult",
+    "HBIProgress",
+    "HBILeakageResult",
 ]

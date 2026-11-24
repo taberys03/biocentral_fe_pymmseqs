@@ -293,6 +293,32 @@ extension CustomModelsAPI on BiocentralAPI {
     );
   }
 
+  /// Leakage check as a background task (no request timeout), see [CustomModelsClient.splitHbiCheck]
+  Future<BiocentralServerTask<HBILeakageResult>> splitHbiCheck({
+    required Map<String, String> sequences,
+    required Map<String, dynamic> labels,
+    Map<String, List<String>>? clusters,
+    num sequenceIdentityThreshold = 0.3,
+    Map<int, (List<String>, List<String>)> splits = const {},
+    num evalueCutoff = 0.001,
+    num minSeqId = 0.0,
+    bool isNumeric = false,
+    int iterations = 30,
+  }) async {
+    return CustomModelsClient().splitHbiCheck(
+      api: _getAPI(),
+      sequences: sequences,
+      labels: labels,
+      clusters: clusters,
+      sequenceIdentityThreshold: sequenceIdentityThreshold,
+      splits: splits,
+      evalueCutoff: evalueCutoff,
+      minSeqId: minSeqId,
+      isNumeric: isNumeric,
+      iterations: iterations,
+    );
+  }
+
   Future<SplitHBISeedScanResponse?> splitHbiSeedScan({
     required Map<String, String> sequences,
     required Map<String, dynamic> labels,

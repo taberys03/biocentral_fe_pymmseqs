@@ -3,7 +3,8 @@ import '../model/training_result.dart';
 
 extension BiotrainerModelResultExt on BiotrainerModelResult {
   Map<String, dynamic>? configMap() {
-    return this.config?.toMap().map((k, v) => MapEntry(k, v as dynamic));
+    // Unwraps the JsonObjects, so values are plain Dart types (String, num, Map, ...) as for a loaded model
+    return this.config?.toMap().map((k, v) => MapEntry(k, v?.value as dynamic));
   }
 }
 

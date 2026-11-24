@@ -40,6 +40,10 @@ def get_config_presets():
     }
 
 
+class _NoModelToSave(Exception):
+    """Training finished without a model hash, so the storage writer must not save anything"""
+
+
 class BiotrainerTask(TaskInterface, PreEmbedMixin):
     def __init__(
         self,
@@ -56,42 +60,48 @@ class BiotrainerTask(TaskInterface, PreEmbedMixin):
         protocol = Protocol.from_string(self.config_dict["protocol"])
         reduced = protocol in Protocol.using_per_sequence_embeddings()
 
+        # Embed before opening the storage writer: it raises "File path not set" when it is left without
+        # a saved model, which would replace the actual error (e.g. embedding database not reachable)
+        embedder_name = self.config_dict["embedder_name"]
+        error_dto, embd_records = self._pre_embed_with_db(
+            embedder_name=embedder_name,
+            sequence_input=self.training_data,
+            reduced=reduced,
+            update_dto_callback=update_dto_callback,
+        )
+        if error_dto:
+            return error_dto
+
         file_context_manager = FileContextManager()
-        with file_context_manager.storage_write_dynamic() as storage_writer:
-            biotrainer_out_path = storage_writer.temp_dir
-            # Set output dirs to temp dir
-            self.config_dict["output_dir"] = str(biotrainer_out_path)
-            embedder_name = self.config_dict["embedder_name"]
+        try:
+            with file_context_manager.storage_write_dynamic() as storage_writer:
+                biotrainer_out_path = storage_writer.temp_dir
+                # Set output dirs to temp dir
+                self.config_dict["output_dir"] = str(biotrainer_out_path)
 
-            error_dto, embd_records = self._pre_embed_with_db(
-                embedder_name=embedder_name,
-                sequence_input=self.training_data,
-                reduced=reduced,
-                update_dto_callback=update_dto_callback,
-            )
-            if error_dto:
-                return error_dto
+                config = deepcopy(self.config_dict)
 
-            config = deepcopy(self.config_dict)
+                custom_observer = TrainingDTOObserver(
+                    update_dto_callback=update_dto_callback
+                )
 
-            custom_observer = TrainingDTOObserver(
-                update_dto_callback=update_dto_callback
-            )
+                biotrainer_result = BiotrainerModel().train(
+                    config=config,
+                    input_data=embd_records,
+                    custom_output_observers=[custom_observer],
+                )
 
-            biotrainer_result = BiotrainerModel().train(
-                config=config,
-                input_data=embd_records,
-                custom_output_observers=[custom_observer],
-            )
+                model_hash = biotrainer_result.derived_values.model_hash
+                if model_hash is None:
+                    # Leaves the writer without saving (it only cleans up on an exception)
+                    raise _NoModelToSave()
 
-            model_hash = biotrainer_result.derived_values.model_hash
-            if model_hash is None:
-                return TaskDTO.errored("Model hash not found after training!")
-
-            # Save tmp dir to model hash directory
-            new_path = self.model_path.parent
-            storage_writer.set_file_path(file_path=new_path)
-            logger.info(f"Saved trained model {model_hash} to {new_path}!")
+                # Save tmp dir to model hash directory
+                new_path = self.model_path.parent
+                storage_writer.set_file_path(file_path=new_path)
+                logger.info(f"Saved trained model {model_hash} to {new_path}!")
+        except _NoModelToSave:
+            return TaskDTO.errored("Model hash not found after training!")
 
         return TaskDTO(status=TaskStatus.FINISHED, biotrainer_result=biotrainer_result)
 

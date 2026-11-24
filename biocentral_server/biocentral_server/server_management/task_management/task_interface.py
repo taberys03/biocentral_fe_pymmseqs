@@ -21,6 +21,8 @@ from ..shared_endpoint_models import (
     ActiveLearningScreeningSimulationResult,
     EmbeddingProgress,
     ProjectionResult,
+    HBIProgress,
+    HBILeakageResult,
 )
 
 from ...utils import get_logger
@@ -67,6 +69,10 @@ class TaskDTO(BaseModel):
 
     # clustering
     clustered_data: Optional[Dict[str, List[str]]] = None
+
+    # leakage check (homology-based inference)
+    hbi_progress: Optional[HBIProgress] = None
+    hbi_result: Optional[HBILeakageResult] = None
 
     # projections
     projection_result: Optional[ProjectionResult] = None
@@ -115,6 +121,9 @@ class PreEmbedMixin:
 
         if not load_dto:
             return TaskDTO.errored("Could not compute embeddings!"), []
+        if load_dto.error:
+            # Keeps the reason, e.g. the embeddings database not being reachable
+            return TaskDTO.errored(load_dto.error), []
 
         embeddings: List[SequenceData] = load_dto.embeddings
         if embeddings is None or len(embeddings) == 0:

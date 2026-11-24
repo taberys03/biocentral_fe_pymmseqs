@@ -56,6 +56,9 @@ import 'package:biocentral_api/src/model/epoch_metrics.dart';
 import 'package:biocentral_api/src/model/get_missing_embeddings_request.dart';
 import 'package:biocentral_api/src/model/get_missing_embeddings_response.dart';
 import 'package:biocentral_api/src/model/get_projection_config_response.dart';
+import 'package:biocentral_api/src/model/hbi_leakage_check_request.dart';
+import 'package:biocentral_api/src/model/hbi_leakage_result.dart';
+import 'package:biocentral_api/src/model/hbi_progress.dart';
 import 'package:biocentral_api/src/model/http_validation_error.dart';
 import 'package:biocentral_api/src/model/import_dataset_request.dart';
 import 'package:biocentral_api/src/model/import_dataset_response.dart';
@@ -152,6 +155,9 @@ part 'serializers.g.dart';
   GetMissingEmbeddingsRequest,
   GetMissingEmbeddingsResponse,
   GetProjectionConfigResponse,
+  HBILeakageCheckRequest,
+  HBILeakageResult,
+  HBIProgress,
   HTTPValidationError,
   ImportDatasetRequest,
   ImportDatasetResponse,
@@ -285,12 +291,12 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<SequenceData>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(num)]),
-        () => ListBuilder<num>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(SeedSplit)]),
         () => ListBuilder<SeedSplit>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(num)]),
+        () => ListBuilder<num>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(Prediction)])]),

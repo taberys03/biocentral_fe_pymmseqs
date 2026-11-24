@@ -28,6 +28,7 @@ from .endpoint_models import (
     SplitHBISeedScanRequest,
     SplitHBISeedScanResponse,
     SeedHBIResult,
+    HBILeakageCheckRequest,
 )
 from biocentral_server.proteins.proteins_task import (
     run_pymmseqs_clustering,
@@ -38,6 +39,7 @@ from .hbi_service import (
     compute_hbi_cluster_metrics,
     compute_seed_scan,
 )
+from .hbi_task import HBILeakageCheckTask
 from .biotrainer_task import BiotrainerTask, get_config_presets
 from .biotrainer_inference_task import BiotrainerInferenceTask
 from ..server_management import (
@@ -401,3 +403,33 @@ def split_hbi_seed_scan(payload: SplitHBISeedScanRequest):
             for seed, (metrics, hits_found) in scan_results.items()
         ]
     )
+
+
+@router.post(
+    "/split-hbi-check/",
+    response_model=StartTaskResponse,
+    summary="Leakage check (cluster HBI and split HBI per seed) as a background task with progress",
+    dependencies=[Depends(RateLimiter(times=60, seconds=60))],
+)
+async def split_hbi_check(payload: HBILeakageCheckRequest, request: Request):
+    user_id = await UserManager.get_user_id_from_request(req=request)
+    task_manager = TaskManager()
+    task_id = task_manager.get_unique_task_id(task=HBILeakageCheckTask)
+    # Only one leakage check per client: the previous one is cancelled or stops at its next step
+    task_manager.replace_latest_task(HBILeakageCheckTask.KIND, user_id, task_id)
+
+    task = HBILeakageCheckTask(
+        task_id=task_id,
+        user_id=user_id,
+        sequences=payload.sequences,
+        labels=payload.labels,
+        clusters=payload.clusters,
+        sequence_identity_threshold=payload.sequence_identity_threshold,
+        splits={split.seed: (split.train_ids, split.query_ids) for split in payload.splits},
+        evalue_cutoff=payload.evalue_cutoff,
+        min_seq_id=payload.min_seq_id,
+        is_numeric=payload.is_numeric,
+        iterations=payload.iterations,
+    )
+    task_manager.add_task(task=task, task_id=task_id, user_id=user_id)
+    return StartTaskResponse(task_id=task_id)

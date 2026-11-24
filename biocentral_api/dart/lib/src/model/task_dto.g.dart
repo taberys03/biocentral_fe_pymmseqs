@@ -30,6 +30,10 @@ class _$TaskDTO extends TaskDTO {
   @override
   final BuiltMap<String, BuiltList<String>>? clusteredData;
   @override
+  final HBIProgress? hbiProgress;
+  @override
+  final HBILeakageResult? hbiResult;
+  @override
   final ProjectionResult? projectionResult;
   @override
   final ActiveLearningIterationResult? alIterationResult;
@@ -51,6 +55,8 @@ class _$TaskDTO extends TaskDTO {
       this.embeddings,
       this.embeddingsFile,
       this.clusteredData,
+      this.hbiProgress,
+      this.hbiResult,
       this.projectionResult,
       this.alIterationResult,
       this.alSimulationResult})
@@ -77,6 +83,8 @@ class _$TaskDTO extends TaskDTO {
         embeddings == other.embeddings &&
         embeddingsFile == other.embeddingsFile &&
         clusteredData == other.clusteredData &&
+        hbiProgress == other.hbiProgress &&
+        hbiResult == other.hbiResult &&
         projectionResult == other.projectionResult &&
         alIterationResult == other.alIterationResult &&
         alSimulationResult == other.alSimulationResult;
@@ -96,6 +104,8 @@ class _$TaskDTO extends TaskDTO {
     _$hash = $jc(_$hash, embeddings.hashCode);
     _$hash = $jc(_$hash, embeddingsFile.hashCode);
     _$hash = $jc(_$hash, clusteredData.hashCode);
+    _$hash = $jc(_$hash, hbiProgress.hashCode);
+    _$hash = $jc(_$hash, hbiResult.hashCode);
     _$hash = $jc(_$hash, projectionResult.hashCode);
     _$hash = $jc(_$hash, alIterationResult.hashCode);
     _$hash = $jc(_$hash, alSimulationResult.hashCode);
@@ -117,6 +127,8 @@ class _$TaskDTO extends TaskDTO {
           ..add('embeddings', embeddings)
           ..add('embeddingsFile', embeddingsFile)
           ..add('clusteredData', clusteredData)
+          ..add('hbiProgress', hbiProgress)
+          ..add('hbiResult', hbiResult)
           ..add('projectionResult', projectionResult)
           ..add('alIterationResult', alIterationResult)
           ..add('alSimulationResult', alSimulationResult))
@@ -189,6 +201,18 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
   set clusteredData(MapBuilder<String, BuiltList<String>>? clusteredData) =>
       _$this._clusteredData = clusteredData;
 
+  HBIProgressBuilder? _hbiProgress;
+  HBIProgressBuilder get hbiProgress =>
+      _$this._hbiProgress ??= HBIProgressBuilder();
+  set hbiProgress(HBIProgressBuilder? hbiProgress) =>
+      _$this._hbiProgress = hbiProgress;
+
+  HBILeakageResultBuilder? _hbiResult;
+  HBILeakageResultBuilder get hbiResult =>
+      _$this._hbiResult ??= HBILeakageResultBuilder();
+  set hbiResult(HBILeakageResultBuilder? hbiResult) =>
+      _$this._hbiResult = hbiResult;
+
   ProjectionResultBuilder? _projectionResult;
   ProjectionResultBuilder get projectionResult =>
       _$this._projectionResult ??= ProjectionResultBuilder();
@@ -228,6 +252,8 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
       _embeddings = $v.embeddings?.toBuilder();
       _embeddingsFile = $v.embeddingsFile;
       _clusteredData = $v.clusteredData?.toBuilder();
+      _hbiProgress = $v.hbiProgress?.toBuilder();
+      _hbiResult = $v.hbiResult?.toBuilder();
       _projectionResult = $v.projectionResult?.toBuilder();
       _alIterationResult = $v.alIterationResult?.toBuilder();
       _alSimulationResult = $v.alSimulationResult?.toBuilder();
@@ -266,6 +292,8 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
             embeddings: _embeddings?.build(),
             embeddingsFile: embeddingsFile,
             clusteredData: _clusteredData?.build(),
+            hbiProgress: _hbiProgress?.build(),
+            hbiResult: _hbiResult?.build(),
             projectionResult: _projectionResult?.build(),
             alIterationResult: _alIterationResult?.build(),
             alSimulationResult: _alSimulationResult?.build(),
@@ -290,6 +318,10 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
 
         _$failedField = 'clusteredData';
         _clusteredData?.build();
+        _$failedField = 'hbiProgress';
+        _hbiProgress?.build();
+        _$failedField = 'hbiResult';
+        _hbiResult?.build();
         _$failedField = 'projectionResult';
         _projectionResult?.build();
         _$failedField = 'alIterationResult';

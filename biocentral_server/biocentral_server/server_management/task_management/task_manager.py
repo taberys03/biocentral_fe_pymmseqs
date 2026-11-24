@@ -107,6 +107,38 @@ class TaskManager:
         )
         return max(0, queued_count)  # Ensure non-negative result
 
+    @staticmethod
+    def _latest_task_key(kind: str, user_id: str) -> str:
+        return f"biocentral:latest_task:{kind}:{user_id}"
+
+    def replace_latest_task(self, kind: str, user_id: str, task_id: str) -> None:
+        """
+        Marks [task_id] as the only current task of this [kind] for the user. The previous one is cancelled
+        if it hasn't started yet; a running one notices via [is_latest_task] and stops itself
+        """
+        key = self._latest_task_key(kind, user_id)
+        previous = self.redis_conn.get(key)
+        self.redis_conn.set(key, task_id, ex=3600 * 12)
+        if previous is not None:
+            previous_id = previous.decode() if isinstance(previous, bytes) else str(previous)
+            if previous_id != task_id:
+                self.cancel_task_if_queued(previous_id)
+
+    def is_latest_task(self, kind: str, user_id: str, task_id: str) -> bool:
+        latest = self.redis_conn.get(self._latest_task_key(kind, user_id))
+        if latest is None:
+            return True
+        latest_id = latest.decode() if isinstance(latest, bytes) else str(latest)
+        return latest_id == task_id
+
+    def cancel_task_if_queued(self, task_id: str) -> bool:
+        job = self._get_job(task_id)
+        if job is None or job.get_status() != "queued":
+            return False
+        job.cancel()
+        logger.info(f"Cancelled queued task {task_id}")
+        return True
+
     def get_unique_task_id(self, task: Type) -> str:
         return self._generate_task_id(task=task)
 

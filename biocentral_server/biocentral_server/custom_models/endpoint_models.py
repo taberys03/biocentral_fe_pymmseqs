@@ -6,7 +6,7 @@ from biotrainer_core.data_classes import SequenceData
 from biotrainer_core.data_classes.metrics import BootstrappedMetric
 from pydantic import BaseModel, Field, field_validator
 
-from ..server_management import validate_embedder_name
+from ..server_management import validate_embedder_name, SeedHBIResult
 
 
 class ErrorResponse(BaseModel):
@@ -163,11 +163,25 @@ class SplitHBISeedScanRequest(BaseModel):
     is_numeric: bool = Field(default=False, description="True for continuous regression targets, False for classification")
     iterations: int = Field(default=30, description="Bootstrap iterations performed")
 
-class SeedHBIResult(BaseModel):
-    seed: int = Field(..., description="Seed that generated the split")
-    metrics: List[BootstrappedMetric] = Field(..., description="Bootstrapped evaluation metrics")
-    hits_found: int = Field(..., description="Number of queries with homologous hits in train")
-    evaluated_queries: int = Field(..., description="Number of queries successfully evaluated")
-
 class SplitHBISeedScanResponse(BaseModel):
     results: List[SeedHBIResult] = Field(..., description="Split HBI result per seed")
+
+
+class HBILeakageCheckRequest(BaseModel):
+    """
+    Leakage check as a background task: cluster HBI, and split HBI for several seeds if [splits] are given.
+    Clusters come from [clusters] (an existing cluster column) or a new clustering at [sequence_identity_threshold]
+    """
+    sequences: Dict[str, str] = Field(..., description="Map of sequence_id -> sequence for all labelled sequences")
+    labels: Dict[str, Any] = Field(..., description="Map of sequence_id -> target label/value")
+    clusters: Optional[Dict[str, List[str]]] = Field(
+        default=None, description="Existing clustering (rep_id -> members) to evaluate instead of clustering again"
+    )
+    sequence_identity_threshold: float = Field(
+        default=0.3, ge=0.0, le=1.0, description="Threshold for a new clustering, used if no clusters are given"
+    )
+    splits: List[SeedSplit] = Field(default=[], max_length=30, description="One split per seed, may be empty")
+    evalue_cutoff: float = Field(default=10.0, description="Maximum MMSeqs2 E-value threshold")
+    min_seq_id: float = Field(default=0.0, description="Minimum sequence identity threshold")
+    is_numeric: bool = Field(default=False, description="True for continuous regression targets, False for classification")
+    iterations: int = Field(default=30, description="Bootstrap iterations performed")

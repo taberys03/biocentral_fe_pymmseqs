@@ -1,17 +1,145 @@
 import os
+import time
 import torch
 import shutil
+import hashlib
 import tempfile
-from typing import Dict, Any, List, Tuple
+from pathlib import Path
+from typing import Dict, Any, List, Tuple, Callable, Optional
 import pandas as pd
 
-from pymmseqs.commands import easy_search
+from ..utils.mmseqs_utils import mmseqs_easy_search
 from biotrainer.shared import Bootstrapper
 from biotrainer.shared.metrics import (SequenceClassificationMetricsCalculator, SequenceRegressionMetricsCalculator)
 from biotrainer_core.data_classes.metrics import BootstrappedMetric
 
+from ..utils import get_logger
+
+logger = get_logger(__name__)
+
 
 RESULT_COLUMNS = ["query", "target", "fident", "alnlen", "evalue", "bits"]
+
+# All-vs-all search results are cached on disk per dataset, so changing seeds, ratio or target reuses them.
+# The file storage is shared by the server and the worker processes
+HBI_CACHE_DIR = Path(os.environ.get("FILES_DATA_DIR", "./storage/files")) / "hbi_cache"
+HBI_CACHE_MAX_AGE_SECONDS = 24 * 3600
+HBI_CACHE_MAX_BYTES = 2 * 1024 ** 3
+
+# The HBI only needs the best train hit of every query, but MMseqs2 aligns every prefilter candidate,
+# which dominates the runtime (Exo-Tox, 11,478 sequences: 219 s -> 13 s, same HBI on 5 seeds, see H-01).
+# Alignment stops after this many accepted hits per query (prefilter order, so the best hits come first)
+HBI_SEARCH_MAX_ACCEPT = 50
+# 1 = score and e-value only, without the backtrace that fident and alnlen need (both unused by the HBI)
+HBI_SEARCH_ALIGNMENT_MODE = 1
+# The seed scan searches with a cutoff loose enough for train sets down to this fraction of the residues
+HBI_SEARCH_MIN_TRAIN_FRACTION = 0.5
+
+
+class HBICancelled(Exception):
+    """Raised when a newer leakage check of the same client replaced this one"""
+
+
+def _sequences_hash(sequences: Dict[str, str]) -> str:
+    digest = hashlib.sha256()
+    for seq_id, seq in sorted(sequences.items()):
+        digest.update(f"{seq_id}\t{seq}\n".encode("utf-8"))
+    return digest.hexdigest()
+
+
+def _cache_prefix(sequences: Dict[str, str], min_seq_id: float, max_seqs: int) -> str:
+    return (
+        f"{_sequences_hash(sequences)}_id{min_seq_id:g}_max{max_seqs}"
+        f"_acc{HBI_SEARCH_MAX_ACCEPT}_am{HBI_SEARCH_ALIGNMENT_MODE}_e"
+    )
+
+
+def _purge_hbi_cache() -> None:
+    """Deletes cache files older than a day, then the oldest ones while the cache is larger than its limit"""
+    if not HBI_CACHE_DIR.exists():
+        return
+    now = time.time()
+    files = []
+    for path in HBI_CACHE_DIR.glob("*.parquet"):
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            continue
+        if now - stat.st_mtime > HBI_CACHE_MAX_AGE_SECONDS:
+            path.unlink(missing_ok=True)
+        else:
+            files.append((stat.st_mtime, stat.st_size, path))
+    total = sum(size for _, size, _ in files)
+    for _, size, path in sorted(files):
+        if total <= HBI_CACHE_MAX_BYTES:
+            break
+        path.unlink(missing_ok=True)
+        total -= size
+
+
+def _read_cached_hits(prefix: str, evalue_cutoff: float) -> Optional[pd.DataFrame]:
+    """
+    A cached search with an equal or looser e-value cutoff contains all hits of a stricter one
+    (same sequences, same database), so it is filtered instead of searching again
+    """
+    if not HBI_CACHE_DIR.exists():
+        return None
+    for path in HBI_CACHE_DIR.glob(f"{prefix}*.parquet"):
+        try:
+            cached_cutoff = float(path.name[len(prefix):-len(".parquet")])
+        except ValueError:
+            continue
+        if cached_cutoff >= evalue_cutoff:
+            try:
+                hits = pd.read_parquet(path)
+            except Exception as e:
+                logger.warning(f"Unreadable HBI cache file {path.name}: {e}")
+                continue
+            os.utime(path)  # Recently used entries are kept longest
+            return hits[hits["evalue"] <= evalue_cutoff].copy()
+    return None
+
+
+def get_all_vs_all_hits(
+        sequences: Dict[str, str],
+        evalue_cutoff: float,
+        min_seq_id: float,
+        max_seqs: int,
+) -> Tuple[pd.DataFrame, bool]:
+    """
+    All-vs-all easy_search of [sequences] (identical ids excluded), from the cache if possible.
+    returns the hits and whether they came from the cache
+    """
+    prefix = _cache_prefix(sequences, min_seq_id, max_seqs)
+    try:
+        cached = _read_cached_hits(prefix, evalue_cutoff)
+    except Exception as e:
+        logger.warning(f"HBI cache lookup failed: {e}")
+        cached = None
+    if cached is not None:
+        return cached, True
+
+    hits = run_easy_search_all_hits(
+        train_seqs=sequences,
+        query_seqs=sequences,
+        evalue_cutoff=evalue_cutoff,
+        min_seq_id=min_seq_id,
+        exclude_identical_id=True,
+        max_seqs=max_seqs,
+        max_accept=HBI_SEARCH_MAX_ACCEPT,
+        alignment_mode=HBI_SEARCH_ALIGNMENT_MODE,
+    )
+    try:
+        HBI_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        _purge_hbi_cache()
+        # repr keeps the exact float, a rounded name could look stricter than the search was
+        target = HBI_CACHE_DIR / f"{prefix}{evalue_cutoff!r}.parquet"
+        temp = target.with_suffix(f".{os.getpid()}.tmp")
+        hits[RESULT_COLUMNS].to_parquet(temp, index=False)
+        os.replace(temp, target)  # Atomic, so parallel readers never see a half-written file
+    except Exception as e:
+        logger.warning(f"Could not write HBI cache: {e}")
+    return hits, False
 
 
 def select_top_hits(hits_df: pd.DataFrame) -> pd.DataFrame:
@@ -58,6 +186,8 @@ def run_easy_search_all_hits(
         min_seq_id: float = 0.0,
         exclude_identical_id: bool = False,
         max_seqs: int = 300,
+        max_accept: int = 2147483647,
+        alignment_mode: int = 3,
 ) -> pd.DataFrame:
     """
     Executes an mmseqs2 easy_search and returns all hits that pass the thresholds
@@ -81,14 +211,16 @@ def run_easy_search_all_hits(
             for seq_id, seq in train_seqs.items():
                 f_t.write(f">{seq_id}\n{seq}\n")
 
-        parser = easy_search(
+        parser = mmseqs_easy_search(
             query_fasta=query_fasta,
-            target_fasta_or_db=target_fasta,
+            target_fasta=target_fasta,
             alignment_file=out_tsv,
             tmp_dir=temp_dir,
             e=evalue_cutoff,
             min_seq_id=min_seq_id,
             max_seqs=max_seqs,
+            max_accept=max_accept,
+            alignment_mode=alignment_mode,
             format_output="query,target,fident,alnlen,evalue,bits",
         )
 
@@ -195,6 +327,8 @@ def compute_seed_scan(
         min_seq_id: float = 0.0,
         is_numeric: bool = False,
         iterations: int = 30,
+        on_progress: Optional[Callable[[str, int, int], None]] = None,
+        should_continue: Optional[Callable[[], bool]] = None,
 ) -> Dict[int, Tuple[List[BootstrappedMetric], int]]:
     """
     Computes split HBI metrics for several splits of the same dataset (e.g. one per seed).
@@ -204,6 +338,8 @@ def compute_seed_scan(
     train set to match a separate easy_search against the train set only.
 
     splits: seed -> (train_ids, query_ids)
+    on_progress: called with (phase, current, total), phase is "search" or "seeds"
+    should_continue: checked between the steps, raises HBICancelled if it returns False
     returns seed -> (bootstrapped metrics, number of queries with a train hit)
     """
     if not splits:
@@ -218,19 +354,27 @@ def compute_seed_scan(
     if smallest_train_fraction == 0:
         return {seed: ([], 0) for seed in splits}
 
+    def check_cancelled():
+        if should_continue is not None and not should_continue():
+            raise HBICancelled()
+
     # Loosen the search cutoff so that every hit passing the rescaled cutoff of any split is kept.
+    # It covers train sets down to HBI_SEARCH_MIN_TRAIN_FRACTION, so ratio changes reuse the cached search.
     # max_seqs is raised so the best hit inside the train set is never truncated by the prefilter
-    all_hits = run_easy_search_all_hits(
-        train_seqs=sequences,
-        query_seqs=sequences,
-        evalue_cutoff=evalue_cutoff / smallest_train_fraction,
+    if on_progress:
+        on_progress("search", 0, 1)
+    all_hits, _ = get_all_vs_all_hits(
+        sequences=sequences,
+        evalue_cutoff=evalue_cutoff / min(smallest_train_fraction, HBI_SEARCH_MIN_TRAIN_FRACTION),
         min_seq_id=min_seq_id,
-        exclude_identical_id=True,
         max_seqs=max(300, len(sequences)),
     )
+    check_cancelled()
 
     results = {}
-    for seed, (train_ids, query_ids) in splits.items():
+    for index, (seed, (train_ids, query_ids)) in enumerate(splits.items()):
+        if on_progress:
+            on_progress("seeds", index, len(splits))
         split_hits = all_hits[all_hits["query"].isin(set(query_ids)) & all_hits["target"].isin(set(train_ids))].copy()
         split_hits["evalue"] = split_hits["evalue"] * (train_residues[seed] / total_residues)
         top_hits = select_top_hits(split_hits[split_hits["evalue"] <= evalue_cutoff])
@@ -243,6 +387,7 @@ def compute_seed_scan(
             iterations=iterations,
         )
         results[seed] = (metrics, len(top_hits))
+        check_cancelled()
     return results
 
 

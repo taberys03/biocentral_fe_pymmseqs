@@ -115,6 +115,8 @@ class LoadEmbeddingsTask(TaskInterface):
 
         if not memory_dto:
             return TaskDTO.errored("Could not compute memory embeddings!")
+        if memory_dto.error:
+            return TaskDTO.errored(f"Could not compute memory embeddings: {memory_dto.error}")
 
         return self._postprocess_embeddings(
             memory_dto.embeddings, expected_length=len(self.sequence_input)
@@ -164,7 +166,8 @@ class LoadEmbeddingsTask(TaskInterface):
                 update_dto_callback(calculate_dto)
 
         if not calculate_dto or calculate_dto.embedded_sequences is None:
-            return TaskDTO.errored("Calculating of embeddings failed before loading!")
+            reason = f": {calculate_dto.error}" if calculate_dto and calculate_dto.error else "!"
+            return TaskDTO.errored(f"Calculating of embeddings failed before loading{reason}")
 
         embedded_sequences = calculate_dto.embedded_sequences
 

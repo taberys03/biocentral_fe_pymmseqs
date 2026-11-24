@@ -1,4 +1,5 @@
 import time
+import logging
 import threading
 
 from typing import Generator
@@ -12,7 +13,15 @@ def run_subtask_util(subtask) -> Generator:
         updates.append(dto)
 
     def _run_task():
-        result = subtask.run_task(callback)
+        try:
+            result = subtask.run_task(callback)
+        except Exception as e:
+            # Without this, the exception only ends the thread and callers report a generic error.
+            # Local import, task_interface imports this module
+            from .task_interface import TaskDTO
+
+            logging.getLogger(__name__).exception(f"Subtask {type(subtask).__name__} failed")
+            result = TaskDTO.errored(f"{type(e).__name__}: {e}")
         task_result.append(result)
 
     # Run in thread to avoid blocking

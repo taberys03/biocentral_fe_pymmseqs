@@ -3,7 +3,7 @@ import shutil
 import tempfile
 from typing import Callable, Dict, List
 
-from pymmseqs.commands import easy_cluster, easy_linclust
+from ..utils.mmseqs_utils import mmseqs_easy_cluster, mmseqs_easy_linclust
 from ..server_management import TaskInterface, TaskDTO, TaskStatus
 
 def run_pymmseqs_clustering(
@@ -27,18 +27,18 @@ def run_pymmseqs_clustering(
         use_linclust = num_sequences > 50000
 
         if use_linclust: 
-            easy_linclust(temp_input_path, 
-                          temp_output_prefix, 
-                          temp_dir, 
-                          min_seq_id=sequence_identity_threshold, 
+            mmseqs_easy_linclust(temp_input_path,
+                                 temp_output_prefix,
+                                 temp_dir,
+                                 min_seq_id=sequence_identity_threshold,
             )
 
         else: 
-            easy_cluster(
-                temp_input_path, 
-                temp_output_prefix, 
-                temp_dir, 
-                min_seq_id=sequence_identity_threshold, 
+            mmseqs_easy_cluster(
+                temp_input_path,
+                temp_output_prefix,
+                temp_dir,
+                min_seq_id=sequence_identity_threshold,
             )
         tsv_file = f"{temp_output_prefix}_cluster.tsv"
         if not os.path.exists(tsv_file): 
