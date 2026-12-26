@@ -1,8 +1,12 @@
+import 'package:biocentral/plugins/proteins/domain/protein_repository.dart';
 import 'package:biocentral/plugins/proteins/presentation/views/protein_database_view.dart';
 import 'package:biocentral/plugins/proteins/protein_plugin.dart';
 import 'package:biocentral/sdk/presentation/style/biocentral_spacing.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_command_toolbar.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_next_step_hint.dart';
+import 'package:biocentral/sdk/util/help_texts.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:biocentral/plugins/proteins/presentation/views/protein_insights_view.dart';
 
@@ -30,6 +34,7 @@ class _ProteinHubViewState extends State<ProteinHubView> with AutomaticKeepAlive
               actions: BiocentralCommandActions.forHost(context, ProteinPlugin),
               groupOrder: ProteinPlugin.toolbarGroups,
             ),
+            buildNextStepHint(),
             TabBar(
               labelColor: Theme.of(context).colorScheme.onSurface,
               unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -50,6 +55,21 @@ class _ProteinHubViewState extends State<ProteinHubView> with AutomaticKeepAlive
           ],
         ),
       ),
+    );
+  }
+
+  /// After an import, leads to the Split data dialog until the data has a split
+  Widget buildNextStepHint() {
+    final ProteinRepository proteinRepository = context.read<ProteinRepository>();
+    return StreamBuilder(
+      stream: proteinRepository.databaseStream,
+      builder: (context, _) {
+        final BiocentralCommandAction? splitAction = BiocentralCommandActions.byId(context, 'split-data');
+        if (splitAction == null || !proteinRepository.hasUserData || proteinRepository.hasSplitData) {
+          return const SizedBox.shrink();
+        }
+        return BiocentralNextStepHint(text: HintTexts.splitNextStep, action: splitAction);
+      },
     );
   }
 

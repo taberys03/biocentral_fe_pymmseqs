@@ -12,6 +12,9 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
   final Map<String, Protein> _proteins = {};
   final Map<String, Set<String>> _sequenceHashToIDs = {};
 
+  /// IDs of the example proteins added in the constructor
+  static const Set<String> exampleProteinIDs = {'P05067', 'P17715', 'Q56H28', 'Q9SS80'};
+
   ProteinRepository(super.biocentralProjectRepository) : super() {
     // EXAMPLE DATA
     final Protein p1 = Protein(
@@ -120,6 +123,29 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
       addEntity(entityUpdated);
     }
   }
+
+  /// WORKAROUND for a bug in bio_flutter (0.0.12), can be removed once it is fixed upstream:
+  /// - CustomAttributes.merge(failOnConflict: false) discards the result of addAll(), so all columns that only
+  ///   exist in the loaded data (e.g. cluster and split columns) are lost.
+  /// - Taxonomy.merge() prefers the imported taxonomy even if it is unknown.
+  ///
+  /// Rule: columns that only exist in the loaded data are kept; for columns in both, the imported value wins
+  @override
+  Protein mergeEntities(Protein imported, Protein existing) {
+    final Map<String, String> attributes = existing.attributes.toMap();
+    for (final (key, value) in imported.attributes.toMap().entriesRecord) {
+      if (value.isNotEmpty || !attributes.containsKey(key)) {
+        attributes[key] = value;
+      }
+    }
+    return super.mergeEntities(imported, existing).copyWith(
+          attributes: CustomAttributes(attributes),
+          taxonomy: imported.taxonomy.isUnknown() ? existing.taxonomy : null,
+        );
+  }
+
+  /// True if data was loaded, i.e. there is more than the example proteins every new project starts with
+  bool get hasUserData => _proteins.keys.any((id) => !exampleProteinIDs.contains(id));
 
   @override
   void clearDatabase() {
@@ -310,6 +336,20 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
     final values = _proteins.values.map((protein) => protein.attributes[key]).nonNulls.where((v) => v.isNotEmpty);
     return values.toSet().length < values.length;
   }
+  /// True if a split column with training/validation/test values exists. Stricter than [getSetColumns], which
+  /// accepts every column with "set" in its name (e.g. "ExtractedDataset")
+  bool get hasSplitData {
+    final Set<String> splitValues = {
+      for (final set in SplitSet.values.where((set) => set.isPartition)) ...[set.name, set.biotrainerName],
+    };
+    return _proteins.values.any(
+      (protein) => protein.attributes
+          .toMap()
+          .entries
+          .any((entry) => entry.key.toLowerCase().contains('set') && splitValues.contains(entry.value)),
+    );
+  }
+
   // True if at least one cluster assignment column exists in the dataset
   bool get hasClusteringData => getAvailableClusterColumns().isNotEmpty;
 }

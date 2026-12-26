@@ -1,4 +1,6 @@
 import 'package:biocentral/plugins/proteins/bloc/proteins_commands.dart';
+import 'package:biocentral/plugins/proteins/domain/protein_repository.dart';
+import 'package:biocentral/plugins/proteins/presentation/widgets/replace_data_warning.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/bloc/biocentral_command_availability.dart';
 import 'package:biocentral/sdk/presentation/displays/biocentral_database_update_display.dart';
@@ -18,7 +20,12 @@ class ProteinLoadCommandDisplay extends StatefulWidget {
 
 class _ProteinLoadCommandDisplayState extends State<ProteinLoadCommandDisplay> {
   XFile? _result;
-  DatabaseImportMode _importMode = DatabaseImportMode.defaultMode;
+  DatabaseImportMode? _pickedImportMode;
+
+  /// Loaded data is never replaced by default; the example proteins of a new project are
+  DatabaseImportMode get _importMode =>
+      _pickedImportMode ??
+      (context.read<ProteinRepository>().hasUserData ? DatabaseImportMode.merge : DatabaseImportMode.overwrite);
 
   /// Required inputs that are still missing, in form order
   List<String> missingInputs() {
@@ -47,17 +54,21 @@ class _ProteinLoadCommandDisplayState extends State<ProteinLoadCommandDisplay> {
 
   @override
   Widget build(BuildContext context) {
-    return BiocentralCommandWidget(
-      icon: const Icon(Icons.file_open),
-      name: 'Load proteins from file',
-      description: 'Load new protein data from a file',
-      executeButtonLabel: 'Load',
-      runningButtonLabel: 'Loading…',
-      parameterSelection: buildParameterSelection,
-      collectCommand: collectCommand,
-      missingInputs: missingInputs,
-      visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
-      commandAvailability: BiocentralCommandAvailability.always(),
+    // The default import mode depends on the data, which can change while the dialog is open
+    return StreamBuilder(
+      stream: context.read<ProteinRepository>().databaseStream,
+      builder: (context, _) => BiocentralCommandWidget(
+        icon: const Icon(Icons.file_open),
+        name: 'Load proteins from file',
+        description: 'Load new protein data from a file',
+        executeButtonLabel: 'Load',
+        runningButtonLabel: 'Loading…',
+        parameterSelection: buildParameterSelection,
+        collectCommand: collectCommand,
+        missingInputs: missingInputs,
+        visualizeResult: BiocentralCommandWidget.visualizeDatabaseResult,
+        commandAvailability: BiocentralCommandAvailability.always(),
+      ),
     );
   }
 
@@ -74,10 +85,15 @@ class _ProteinLoadCommandDisplayState extends State<ProteinLoadCommandDisplay> {
             }),
           ),
           BiocentralImportModeSelection(
+            initialValue: _importMode,
             onChangedCallback: (importMode) => setState(() {
-              _importMode = importMode ?? DatabaseImportMode.defaultMode;
+              _pickedImportMode = importMode;
             }),
           ),
+          if (_importMode == DatabaseImportMode.merge)
+            Text(HintTexts.mergeImport, style: BiocentralTypography.helper(context))
+          else
+            const ReplaceDataWarning(),
         ].withPadding(const Padding(
           padding: EdgeInsetsGeometry.all(8.0),
         )),

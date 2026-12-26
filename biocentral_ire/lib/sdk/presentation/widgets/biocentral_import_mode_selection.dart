@@ -7,7 +7,13 @@ import 'package:biocentral/sdk/presentation/widgets/biocentral_discrete_selectio
 class BiocentralImportModeSelection extends StatefulWidget {
   final void Function(DatabaseImportMode? value) onChangedCallback;
 
-  const BiocentralImportModeSelection({required this.onChangedCallback, super.key});
+  final DatabaseImportMode initialValue;
+
+  const BiocentralImportModeSelection({
+    required this.onChangedCallback,
+    this.initialValue = DatabaseImportMode.defaultMode,
+    super.key,
+  });
 
   @override
   State<BiocentralImportModeSelection> createState() => _BiocentralImportModeSelectionState();
@@ -25,8 +31,8 @@ class _BiocentralImportModeSelectionState extends State<BiocentralImportModeSele
       title: 'Import mode:',
       selectableValues: DatabaseImportMode.values,
       displayConversion: (DatabaseImportMode mode) => mode.name.capitalize(),
-      initialValue: DatabaseImportMode
-          .defaultMode, // TODO This might be bug prone as it can conflict with the values set in parent widgets
+      // TODO This might be bug prone as it can conflict with the values set in parent widgets
+      initialValue: widget.initialValue,
       onChangedCallback: widget.onChangedCallback,
     );
   }

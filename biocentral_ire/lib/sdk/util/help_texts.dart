@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart' show NumberFormat;
+
 /// Explanation behind a "?" icon: a short paragraph and an optional analogy (shown in italics below it)
 class HelpText {
   final String text;
@@ -50,13 +52,15 @@ abstract final class HelpTexts {
   );
 
   static const HelpText splitHbi = HelpText(
-    'For each test protein, the label of its most similar training protein is used as the prediction. A trained '
-    'model should do better than this value.',
+    "HBI stands for homology-based inference: predicting a protein's label from its most similar relative. Here, "
+    'each test protein gets the label of its most similar training protein. A trained model should do better than '
+    'this value.',
     analogy: 'Like answering an exam question by copying from the practice question that looks most like it.',
   );
 
   static const HelpText clusterHbi = HelpText(
-    "Each cluster member gets the label of its cluster's representative. A high value means proteins in the same "
+    "HBI stands for homology-based inference: predicting a protein's label from a similar protein. Here, each "
+    "cluster member gets the label of its cluster's representative. A high value means proteins in the same "
     'cluster share their label.',
     analogy: 'Like asking whether everyone in the same family gives the same answer.',
   );
@@ -73,4 +77,23 @@ abstract final class HelpTexts {
   static const HelpText protocol = HelpText(
     'The kind of prediction: one label per protein, one label per amino acid, or a number instead of a label.',
   );
+}
+
+/// Short texts shown directly in the UI (hints and warnings), not behind a "?" icon
+abstract final class HintTexts {
+  // *** IMPORT ***
+
+  static const String mergeImport =
+      'Adds the new proteins to your loaded data. Columns that exist only in the loaded data are kept; for columns '
+      'in both, the new file wins.';
+
+  static String replaceData(int count) {
+    final String proteins = count == 1 ? 'protein' : '${NumberFormat.decimalPattern('en_US').format(count)} proteins';
+    return 'This replaces the $proteins you have loaded, including ${count == 1 ? 'its' : 'their'} columns.';
+  }
+
+  // *** NEXT STEP ***
+
+  static const String splitNextStep =
+      'Next step: group similar proteins and split them into training and test sets.';
 }

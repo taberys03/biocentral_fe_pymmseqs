@@ -4,6 +4,7 @@ import 'package:biocentral/plugins/custom_models/presentation/views/model_compar
 import 'package:biocentral/plugins/custom_models/presentation/views/model_list_view.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/presentation/animations/biocentral_blinking_animation.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_next_step_hint.dart';
 import 'package:biocentral/plugins/proteins/domain/protein_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -96,26 +97,7 @@ class _ModelHubViewState extends State<ModelHubView> with AutomaticKeepAliveClie
         if (splitAction == null || proteinRepository.getSetColumns().isNotEmpty) {
           return const SizedBox.shrink();
         }
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(BiocentralSpacing.l, BiocentralSpacing.s, BiocentralSpacing.l, 0),
-          child: Row(
-            children: [
-              Icon(
-                Icons.info_outline,
-                size: BiocentralSizes.iconSizeSmall,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: BiocentralSpacing.s),
-              Flexible(child: Text("Your data isn't split yet", style: BiocentralTypography.helper(context))),
-              const SizedBox(width: BiocentralSpacing.s),
-              TextButton.icon(
-                onPressed: () => splitAction.open(context),
-                icon: Icon(splitAction.icon),
-                label: Text(splitAction.label),
-              ),
-            ],
-          ),
-        );
+        return BiocentralNextStepHint(text: "Your data isn't split yet", action: splitAction);
       },
     );
   }

@@ -172,6 +172,9 @@ abstract class BiocentralDatabase<T extends BioEntity> with AutoSaving, Streamab
     return handler.convertToString(databaseToMap()).then((val) => val ?? '');
   }
 
+  /// Merges a newly imported entity into the existing one with the same ID; on conflicts the imported values win
+  T mergeEntities(T imported, T existing) => imported.merge(existing, failOnConflict: false) as T;
+
   Future<BiocentralDatabaseUpdate<T>> _importEntities(Map<String, T> entities, DatabaseImportMode importMode) async {
     final updateBuilder = BiocentralDatabaseUpdateBuilder<T>(importMode);
     switch (importMode) {
@@ -189,7 +192,7 @@ abstract class BiocentralDatabase<T extends BioEntity> with AutoSaving, Streamab
             if (existingEntity != null) {
               final entityID = existingEntity.getID();
               updateBuilder.addUpdate(entityID);
-              updateEntity(entityID, entry.value.merge(existingEntity, failOnConflict: false) as T);
+              updateEntity(entityID, mergeEntities(entry.value, existingEntity));
             } else {
               addEntity(entry.value);
             }

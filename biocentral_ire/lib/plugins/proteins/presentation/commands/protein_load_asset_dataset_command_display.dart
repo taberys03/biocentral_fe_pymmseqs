@@ -1,5 +1,6 @@
 import 'package:biocentral/plugins/proteins/bloc/proteins_commands.dart';
 import 'package:biocentral/plugins/proteins/model/analyze_example_dataset_tutorial.dart';
+import 'package:biocentral/plugins/proteins/presentation/widgets/replace_data_warning.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/bloc/biocentral_command_availability.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_command_widget.dart';
@@ -80,6 +81,7 @@ class _ProteinLoadAssetDatasetCommandDisplayState extends State<ProteinLoadAsset
       children: [
         Padding(padding: const EdgeInsets.all(BiocentralSpacing.xl), child: buildExampleDatasetDocs()),
         buildDatasetSelection(),
+        const ReplaceDataWarning(),
       ].withPadding(const Padding(
         padding: EdgeInsetsGeometry.all(8.0),
       )),
