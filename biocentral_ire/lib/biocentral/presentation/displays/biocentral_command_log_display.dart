@@ -20,7 +20,10 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      logScrollController.jumpTo(logScrollController.position.maxScrollExtent);
+      // An empty panel has no scroll view, so the controller is not attached yet (B5)
+      if (logScrollController.hasClients) {
+        logScrollController.jumpTo(logScrollController.position.maxScrollExtent);
+      }
     });
   }
 
