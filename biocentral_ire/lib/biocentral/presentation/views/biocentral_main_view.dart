@@ -191,10 +191,13 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
         builder: (context, pluginState) {
           return LayoutBuilder(
             builder: (context, constraints) {
-              final useDrawer = constraints.maxWidth < 775;
+              final useDrawer = constraints.maxWidth < Constants.drawerWidth;
+              // The menus run out of room long before the tabs do, so they lose their labels first (B6),
+              // the title keeps only the connection icon in the narrow layout (B8)
+              final iconOnlyMenus = constraints.maxWidth < Constants.compactMenuWidth;
               return Scaffold(
                 key: _scaffoldKey,
-                appBar: _buildAppBar(useDrawer, context),
+                appBar: _buildAppBar(useDrawer, iconOnlyMenus, context),
                 drawer: useDrawer ? _buildDrawer(context) : null,
                 body: Row(
                   children: [
@@ -217,7 +220,7 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
     );
   }
 
-  PreferredSizeWidget _buildAppBar(bool useDrawer, BuildContext context) {
+  PreferredSizeWidget _buildAppBar(bool useDrawer, bool iconOnlyMenus, BuildContext context) {
     return AppBar(
       leading: useDrawer
           ? IconButton(
@@ -225,10 +228,10 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
               onPressed: () => _scaffoldKey.currentState?.openDrawer(),
             )
           : null,
-      title: _buildAppBarTitle(),
+      title: _buildAppBarTitle(useDrawer),
       backgroundColor: Colors.transparent,
       actions: [
-        BiocentralAppBarMenus(compact: useDrawer),
+        BiocentralAppBarMenus(iconOnly: iconOnlyMenus, includeActivity: useDrawer),
         const SizedBox(width: BiocentralSpacing.s),
       ],
       bottom: useDrawer
@@ -253,27 +256,34 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
     ];
   }
 
-  Widget _buildAppBarTitle() {
+  /// [compact]: in the narrow layout only the connection icon is left, because the name, the version and the
+  /// connection label do not fit (B8). The version text shrinks before that, so nothing overflows in between
+  Widget _buildAppBarTitle(bool compact) {
     return Row(
       children: [
         // App Name and Version
-        FutureBuilder<PackageInfo>(
-          future: PackageInfo.fromPlatform(),
-          builder: (context, snapshot) {
-            if (snapshot.hasData && snapshot.data != null) {
-              return Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  'Biocentral IRE - v${snapshot.data?.version}',
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              );
-            }
-            return const CircularProgressIndicator();
-          },
-        ),
+        if (!compact)
+          Flexible(
+            child: FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snapshot) {
+                if (snapshot.hasData && snapshot.data != null) {
+                  return Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'Biocentral IRE - v${snapshot.data?.version}',
+                      style: Theme.of(context).textTheme.labelSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  );
+                }
+                return const CircularProgressIndicator();
+              },
+            ),
+          ),
         const Spacer(),
-        const BiocentralAPIConnectivityWidget(),
+        BiocentralAPIConnectivityWidget(showLabel: !compact),
       ],
     );
   }
@@ -285,7 +295,8 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
           Expanded(
             child: ListView(
               children: [
-                _buildAppBarTitle(),
+                // The drawer has room for the full title, so the narrow layout keeps name and connection label here
+                _buildAppBarTitle(false),
                 ..._buildDrawerItems(context),
               ],
             ),

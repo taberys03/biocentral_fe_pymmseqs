@@ -5,6 +5,13 @@ class Constants {
   /// Error snack bars stay until they are closed
   static const Duration snackBarDuration = Duration(seconds: 10);
 
+  /// Below this window width the app bar menus show icons only, because with their labels (Help, Settings, Project,
+  /// About) they no longer fit next to the title and the app bar overflows (B6, measured: labels need 1188 px)
+  static const double compactMenuWidth = 1188;
+
+  /// Below this window width the tabs move into the drawer (narrow layout)
+  static const double drawerWidth = 775;
+
   static const int maxDoublePrecision = 3; // max 2 digits after comma
 
   static const int discreteColumnThreshold = 10; // handle columns with more than 10 discrete values as numerical

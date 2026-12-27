@@ -19,12 +19,16 @@ import 'package:biocentral/sdk/bloc/theme/theme_state.dart';
 /// App bar actions: the menus Help, Settings, Project and About
 /// (replace the former Biocentral tab and the side navigation rail).
 /// The Activity button sits in the tab row instead ([BiocentralActivityButton], W4), except in the narrow
-/// layout, which has no tab row
+/// layout, which has no tab row.
+/// Below [Constants.compactMenuWidth] the menus show icons only, otherwise the app bar overflows (B6)
 class BiocentralAppBarMenus extends StatefulWidget {
-  /// true: icon-only menu buttons with tooltips (narrow layout)
-  final bool compact;
+  /// true: icon-only menu buttons with tooltips, so they still fit next to the title (B6)
+  final bool iconOnly;
 
-  const BiocentralAppBarMenus({super.key, this.compact = false});
+  /// true: the Activity button sits here, because the narrow layout has no tab row to hold it (W4)
+  final bool includeActivity;
+
+  const BiocentralAppBarMenus({super.key, this.iconOnly = false, this.includeActivity = false});
 
   @override
   State<BiocentralAppBarMenus> createState() => _BiocentralAppBarMenusState();
@@ -102,18 +106,12 @@ class _BiocentralAppBarMenusState extends State<BiocentralAppBarMenus> {
     );
   }
 
-  void toggleActivityPanel() {
-    context
-        .read<BiocentralSideBarBloc>()
-        .add(BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.activity));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (widget.compact) const BiocentralActivityButton(compact: true),
+        if (widget.includeActivity) const BiocentralActivityButton(compact: true),
         _buildMenu(
           label: 'Help',
           icon: Icons.help_outline,
@@ -179,7 +177,7 @@ class _BiocentralAppBarMenusState extends State<BiocentralAppBarMenus> {
             ),
           ],
         ),
-        if (widget.compact)
+        if (widget.iconOnly)
           IconButton(
             tooltip: 'About',
             onPressed: openInfoDialog,
@@ -200,7 +198,7 @@ class _BiocentralAppBarMenusState extends State<BiocentralAppBarMenus> {
       menuChildren: items,
       builder: (context, controller, child) {
         void toggle() => controller.isOpen ? controller.close() : controller.open();
-        if (widget.compact) {
+        if (widget.iconOnly) {
           return IconButton(tooltip: label, onPressed: toggle, icon: Icon(icon));
         }
         return TextButton.icon(
