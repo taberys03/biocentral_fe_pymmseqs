@@ -16,8 +16,10 @@ import 'package:biocentral/sdk/bloc/theme/theme_bloc.dart';
 import 'package:biocentral/sdk/bloc/theme/theme_event.dart';
 import 'package:biocentral/sdk/bloc/theme/theme_state.dart';
 
-/// App bar actions: Activity panel toggle and the menus Help, Settings, Project and About
-/// (replace the former Biocentral tab and the side navigation rail)
+/// App bar actions: the menus Help, Settings, Project and About
+/// (replace the former Biocentral tab and the side navigation rail).
+/// The Activity button sits in the tab row instead ([BiocentralActivityButton], W4), except in the narrow
+/// layout, which has no tab row
 class BiocentralAppBarMenus extends StatefulWidget {
   /// true: icon-only menu buttons with tooltips (narrow layout)
   final bool compact;
@@ -111,7 +113,7 @@ class _BiocentralAppBarMenusState extends State<BiocentralAppBarMenus> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _buildActivityButton(),
+        if (widget.compact) const BiocentralActivityButton(compact: true),
         _buildMenu(
           label: 'Help',
           icon: Icons.help_outline,
@@ -193,7 +195,40 @@ class _BiocentralAppBarMenusState extends State<BiocentralAppBarMenus> {
     );
   }
 
-  Widget _buildActivityButton() {
+  Widget _buildMenu({required String label, required IconData icon, required List<Widget> items}) {
+    return MenuAnchor(
+      menuChildren: items,
+      builder: (context, controller, child) {
+        void toggle() => controller.isOpen ? controller.close() : controller.open();
+        if (widget.compact) {
+          return IconButton(tooltip: label, onPressed: toggle, icon: Icon(icon));
+        }
+        return TextButton.icon(
+          onPressed: toggle,
+          icon: Icon(icon),
+          label: Text(label),
+        );
+      },
+    );
+  }
+}
+
+/// Opens the Activity panel: a spinner while a command runs, a badge while a result waits for a decision.
+/// Sits at the right end of the tab row (W4), so it is part of the main navigation
+class BiocentralActivityButton extends StatelessWidget {
+  /// true: icon-only with a tooltip (narrow layout, no tab row)
+  final bool compact;
+
+  const BiocentralActivityButton({super.key, this.compact = false});
+
+  void toggleActivityPanel(BuildContext context) {
+    context
+        .read<BiocentralSideBarBloc>()
+        .add(BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.activity));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return BlocBuilder<BiocentralCommandBloc, BiocentralCommandState>(
       builder: (context, commandState) {
         final bool running = commandState.isBusy();
@@ -213,33 +248,18 @@ class _BiocentralAppBarMenusState extends State<BiocentralAppBarMenus> {
             : decisionPending
                 ? 'Activity: a result is waiting for your decision'
                 : 'Activity';
-        if (widget.compact) {
-          return IconButton(tooltip: tooltip, onPressed: toggleActivityPanel, icon: icon);
+        if (compact) {
+          return IconButton(tooltip: tooltip, onPressed: () => toggleActivityPanel(context), icon: icon);
         }
         return BiocentralTooltip(
           message: tooltip,
-          child: TextButton.icon(
-            onPressed: toggleActivityPanel,
+          // Tonal, so it reads as a button next to the tabs instead of another tab
+          child: FilledButton.tonalIcon(
+            onPressed: () => toggleActivityPanel(context),
             icon: icon,
             label: const Text('Activity'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, BiocentralSizes.controlHeight)),
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildMenu({required String label, required IconData icon, required List<Widget> items}) {
-    return MenuAnchor(
-      menuChildren: items,
-      builder: (context, controller, child) {
-        void toggle() => controller.isOpen ? controller.close() : controller.open();
-        if (widget.compact) {
-          return IconButton(tooltip: label, onPressed: toggle, icon: Icon(icon));
-        }
-        return TextButton.icon(
-          onPressed: toggle,
-          icon: Icon(icon),
-          label: Text(label),
         );
       },
     );

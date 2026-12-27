@@ -109,7 +109,7 @@ class EmbeddingsPlugin extends BiocentralPlugin
     ];
   }
 
-  /// Toolbar groups of the Explore tab, in display order
+  /// Toolbar groups of the Embeddings tab, in display order
   static const List<String> toolbarGroups = ['load', 'compute'];
 
   @override
@@ -160,8 +160,11 @@ class EmbeddingsPlugin extends BiocentralPlugin
   }
 
   @override
+  String getTabTooltip() => 'Compute and view embeddings: lists of numbers that describe each protein.';
+
+  @override
   Widget getTab() {
-    return Tab(text: 'Explore', icon: getIcon());
+    return Tab(text: 'Embeddings', icon: getIcon());
   }
 
   @override

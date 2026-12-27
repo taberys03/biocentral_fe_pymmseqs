@@ -46,6 +46,8 @@ class _ProteinHubViewState extends State<ProteinHubView> with AutomaticKeepAlive
             const SizedBox(height: BiocentralSpacing.l),
             Expanded(
               child: TabBarView(
+                // No swiping between tabs (W3)
+                physics: const NeverScrollableScrollPhysics(),
                 children: [
                   ProteinDatabaseView(key: _proteinDatabaseViewState, onProteinSelected: (protein) => null), // TODO
                   const ProteinInsightsView(),

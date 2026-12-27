@@ -70,6 +70,7 @@ final class LoadProteinsFromFileCommand extends BiocentralCommand<BiocentralData
         information: 'Finished loading proteins from file!',
         current: update.result.length,
         total: update.result.length,
+        unit: 'proteins',
       ),
     );
   }
@@ -269,6 +270,7 @@ final class RetrieveTaxonomyCommand extends BiocentralCommand<BiocentralDatabase
         information: 'Finished retrieving taxonomy information!',
         current: taxonomyData.keys.length,
         total: taxonomyData.keys.length,
+        unit: 'proteins',
       ),
     );
   }
@@ -367,6 +369,7 @@ final class ProteinPredictCommand extends BiocentralCommand<BiocentralDatabaseUp
         information: 'Finished predicting protein properties!',
         current: updatedProteins.length, // TODO IMPROVE
         total: updatedProteins.length,
+        unit: 'proteins',
       ),
     );
   }
@@ -504,6 +507,7 @@ final class ClusterProteinsCommand extends BiocentralCommand<BiocentralDatabaseU
         information: 'Finished clustering proteins!',
         current: clusters.length,
         total: clusters.length,
+        unit: 'clusters',
       ),
     );
   }

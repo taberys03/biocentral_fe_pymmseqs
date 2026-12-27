@@ -1,5 +1,6 @@
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/sdk/data/biocentral_client.dart';
+import 'package:biocentral/sdk/util/format_util.dart';
 import 'package:biocentral/sdk/domain/biocentral_database.dart';
 import 'package:biocentral/sdk/util/type_util.dart';
 import 'package:flutter/material.dart';
@@ -76,16 +77,25 @@ class BiocentralCommandProgress {
 
   final String? hint; // Type of progress (e.g. percent, epoch, ...)
 
+  /// What is counted, e.g. 'proteins' or 'clusters', shown next to the numbers ("67/67 proteins", W5)
+  final String? unit;
+
   final bool isByteProgress; // For downloads
 
   const BiocentralCommandProgress(
-      {required this.information, required this.current, this.total, this.hint, this.isByteProgress = false});
+      {required this.information,
+      required this.current,
+      this.total,
+      this.hint,
+      this.unit,
+      this.isByteProgress = false});
 
   const BiocentralCommandProgress.initial()
       : information = 'Command initialized',
         current = 0,
         total = null,
         hint = null,
+        unit = null,
         isByteProgress = false;
 
   BiocentralCommandProgress.fromDownloadProgress(DownloadProgress downloadProgress)
@@ -93,6 +103,7 @@ class BiocentralCommandProgress {
         current = downloadProgress.bytesReceived,
         total = downloadProgress.totalBytes,
         hint = null,
+        unit = null,
         isByteProgress = true;
 
   factory BiocentralCommandProgress.deserialize(Map<String, dynamic> jsonMap) {
@@ -101,13 +112,19 @@ class BiocentralCommandProgress {
       current: jsonMap['current'] as int,
       total: jsonMap['total'] as int?,
       hint: jsonMap['hint'] as String?,
+      unit: jsonMap['unit'] as String?,
       isByteProgress: jsonMap['isByteProgress'] as bool? ?? false,
     );
   }
 
   BiocentralCommandProgress info(String information) {
     return BiocentralCommandProgress(
-        information: information, current: current, total: total, hint: hint, isByteProgress: isByteProgress);
+        information: information,
+        current: current,
+        total: total,
+        hint: hint,
+        unit: unit,
+        isByteProgress: isByteProgress);
   }
 
   double? progress() {
@@ -127,12 +144,31 @@ class BiocentralCommandProgress {
 
   bool isDone() => total != null ? current == total : false;
 
+  /// Counts of this step for the Activity panel, e.g. "67/67 proteins" or "Epoch 12"; null without a count
+  String? countDisplay() {
+    if (isByteProgress) {
+      return total != null
+          ? '${bytesAsFormatString(current)} / ${bytesAsFormatString(total!)}'
+          : bytesAsFormatString(current);
+    }
+    final String suffix = unit == null ? '' : ' $unit';
+    final String prefix = hint == null ? '' : '${hint!.trim()} ';
+    if (total != null && total! > 0) {
+      return '$prefix$current/$total$suffix';
+    }
+    if (hint != null) {
+      return '$prefix$current$suffix';
+    }
+    return null; // A step without a count would otherwise show "0 %"
+  }
+
   Map<String, dynamic> serialize() {
     return {
       'information': information,
       'current': current,
       'total': total,
       'hint': hint,
+      'unit': unit,
       'isByteProgress': isByteProgress,
     };
   }
@@ -245,6 +281,20 @@ final class BiocentralCommandMetaData {
   }
 
   BiocentralCommandProgress latestProgress() => progressLog.last;
+
+  /// One entry per step instead of one per update: consecutive updates of the same step (same message) are
+  /// merged, keeping the latest numbers (W5). The initial "Command initialized" entry is left out
+  List<BiocentralCommandProgress> progressSteps() {
+    final List<BiocentralCommandProgress> steps = [];
+    for (final progress in progressLog.skip(1)) {
+      if (steps.isNotEmpty && steps.last.information == progress.information) {
+        steps[steps.length - 1] = progress;
+      } else {
+        steps.add(progress);
+      }
+    }
+    return steps;
+  }
 }
 
 final class BiocentralCommandLog<R> {

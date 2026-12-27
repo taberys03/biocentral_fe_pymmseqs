@@ -351,6 +351,7 @@ final class SplitDataCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
         information: 'Finished calculating splits!',
         current: splitResult.splits.length,
         total: splitResult.splits.length,
+        unit: 'proteins',
       ),
     );
   }
@@ -463,6 +464,7 @@ final class TrainModelCommand extends BiocentralCommand<PredictionModel> {
                 information: 'Embedding..',
                 current: embeddingCurrent,
                 total: embeddingTotal,
+                unit: 'proteins',
               ),
             );
           } else {
@@ -592,6 +594,7 @@ final class InferenceCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
                 information: 'Embedding..',
                 current: embeddingCurrent,
                 total: embeddingTotal,
+                unit: 'proteins',
               ),
             );
           } else {

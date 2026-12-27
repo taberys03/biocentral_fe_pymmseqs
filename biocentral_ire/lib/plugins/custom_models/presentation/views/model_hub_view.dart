@@ -70,6 +70,8 @@ class _ModelHubViewState extends State<ModelHubView> with AutomaticKeepAliveClie
             const SizedBox(height: BiocentralSpacing.l),
             Expanded(
               child: TabBarView(
+                // No swiping between tabs (W3)
+                physics: const NeverScrollableScrollPhysics(),
                 children: [
                   ModelListView(
                     onDragStarted: onDragStarted,
@@ -94,7 +96,8 @@ class _ModelHubViewState extends State<ModelHubView> with AutomaticKeepAliveClie
       stream: proteinRepository.databaseStream,
       builder: (context, _) {
         final BiocentralCommandAction? splitAction = BiocentralCommandActions.byId(context, 'split-data');
-        if (splitAction == null || proteinRepository.getSetColumns().isNotEmpty) {
+        // Checks the values, not the column name: 'ExtractedDataset' is no split (see M3, S-05)
+        if (splitAction == null || proteinRepository.hasSplitData) {
           return const SizedBox.shrink();
         }
         return BiocentralNextStepHint(text: "Your data isn't split yet", action: splitAction);

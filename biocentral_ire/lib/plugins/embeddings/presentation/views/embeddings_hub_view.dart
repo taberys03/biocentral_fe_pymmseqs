@@ -114,6 +114,8 @@ class _EmbeddingsHubViewState extends State<EmbeddingsHubView> with AutomaticKee
                 // TabBarView
                 Expanded(
                   child: TabBarView(
+                    // No swiping between tabs (W3)
+                    physics: const NeverScrollableScrollPhysics(),
                     children: [
                       buildProjectionVisualizations(embeddingsHubBloc, state),
                       buildEmbeddingDetailView(embeddingsHubBloc, state),

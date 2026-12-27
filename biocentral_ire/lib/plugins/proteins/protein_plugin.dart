@@ -144,6 +144,9 @@ class ProteinPlugin extends BiocentralPlugin
   }
 
   @override
+  String getTabTooltip() => 'Load your proteins, group similar ones and split them for training.';
+
+  @override
   Widget getTab() {
     return Tab(key: proteinTabKey, text: 'Data', icon: getIcon());
   }

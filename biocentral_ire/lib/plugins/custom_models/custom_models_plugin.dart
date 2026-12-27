@@ -101,6 +101,9 @@ class CustomModelsPlugin extends BiocentralPlugin with BiocentralDatabasePluginM
   }
 
   @override
+  String getTabTooltip() => 'Train models on your data and compare them.';
+
+  @override
   Widget getTab() {
     return Tab(text: 'Models', icon: getIcon());
   }

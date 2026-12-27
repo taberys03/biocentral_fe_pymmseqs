@@ -658,6 +658,11 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     _applyDefaults(); // Picks up cluster columns created after the form was opened
     final Map<String, SplitSet>? splitMapping = _step == _splitStep ? _computePreviewSplit() : null;
     final Widget form = _step == _groupStep ? buildGroupStep() : buildSplitStep(splitMapping);
+    // W6: only shown in step 2. In step 1 the new column has no values yet ("after clustering", "–"),
+    // which was read as "the clustering produced nothing"
+    if (_step != _splitStep) {
+      return Padding(padding: const EdgeInsets.all(BiocentralSpacing.l), child: form);
+    }
     return Padding(
       padding: const EdgeInsets.all(BiocentralSpacing.l),
       child: LayoutBuilder(
@@ -1539,7 +1544,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
 
   // *** DATA PREVIEW ***
 
-  /// A few proteins with ID, target and the new column: their cluster in step 1, their set in step 2
+  /// A few proteins with ID, target and the set they will land in (only step 2, see W6)
   Widget buildDataPreview(Map<String, SplitSet>? splitMapping, {bool showTitle = true}) {
     final ThemeData theme = Theme.of(context);
     final List<Map<String, dynamic>> entities =

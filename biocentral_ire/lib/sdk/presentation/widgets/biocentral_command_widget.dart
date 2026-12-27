@@ -276,7 +276,7 @@ class _BiocentralCommandWidgetState extends State<BiocentralCommandWidget> {
         SnackBar(
           content: Text(nextStep.doneMessage),
           persist: false,
-          duration: const Duration(seconds: 8),
+          duration: Constants.snackBarDuration,
           action: canOpen
               ? SnackBarAction(
                   label: nextStep.actionLabel,
@@ -332,7 +332,7 @@ class _BiocentralCommandWidgetState extends State<BiocentralCommandWidget> {
           content: Text(errored ? '$name failed: ${log.metaData.error ?? 'unknown error'}' : '$name done, result saved'),
           persist: errored,
           showCloseIcon: errored,
-          duration: const Duration(seconds: 5),
+          duration: Constants.snackBarDuration,
           action: SnackBarAction(
             label: 'Open activity',
             onPressed: () => sideBarBloc.add(

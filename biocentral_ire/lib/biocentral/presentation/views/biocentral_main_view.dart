@@ -34,6 +34,9 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
 
   final List<Widget> _tabs = [];
 
+  /// One short explanation per tab, in the same order (W2)
+  final List<String> _tabTooltips = [];
+
   late final BiocentralCommandLogBloc biocentralCommandLogBloc; // TODO Move to main?
 
   StreamSubscription<String>? _serverFallbackSubscription; // for notification
@@ -120,10 +123,12 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
   void updateTabs() {
     final pluginState = context.read<BiocentralPluginBloc>().state;
     cachedPluginState = pluginState;
+    final tabPlugins = pluginState.pluginManager.activePlugins.where((plugin) => plugin.hasTab);
     _tabs.clear();
-    _tabs.addAll(
-      pluginState.pluginManager.activePlugins.where((plugin) => plugin.hasTab).map((plugin) => plugin.getTab()),
-    );
+    _tabs.addAll(tabPlugins.map((plugin) => plugin.getTab()));
+    _tabTooltips
+      ..clear()
+      ..addAll(tabPlugins.map((plugin) => plugin.getTabTooltip()));
 
     // Instead of creating new controller, update the existing one
     if (_tabController.length != _tabs.length) {
@@ -230,9 +235,22 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
           ? null
           : BiocentralCommandTabBar(
               controller: _tabController,
-              tabs: _tabs,
+              tabs: _buildTabsWithTooltips(),
+              // Part of the main navigation, but styled as a button, not as a tab (W4)
+              trailing: const BiocentralActivityButton(),
             ),
     );
+  }
+
+  /// The tabs themselves stay [Tab] widgets (the tutorial system matches them by key), so the tooltip wraps them
+  List<Widget> _buildTabsWithTooltips() {
+    return [
+      for (int i = 0; i < _tabs.length; i++)
+        if (i < _tabTooltips.length && _tabs[i] is PreferredSizeWidget)
+          BiocentralTabTooltip(message: _tabTooltips[i], tab: _tabs[i] as PreferredSizeWidget)
+        else
+          _tabs[i],
+    ];
   }
 
   Widget _buildAppBarTitle() {
@@ -338,6 +356,8 @@ class _BiocentralMainViewState extends State<BiocentralMainView>
   Widget buildTabBarView(BiocentralPluginState pluginState) {
     final tabBarView = TabBarView(
       controller: _tabController,
+      // No swiping: horizontal drags in the data table must not switch tabs (W3, D-02)
+      physics: const NeverScrollableScrollPhysics(),
       children: buildTabBarViews(pluginState),
     );
     return tabBarView;

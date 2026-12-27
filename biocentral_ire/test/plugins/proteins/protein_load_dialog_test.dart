@@ -104,14 +104,18 @@ void main() {
 
       repository
         ..clearDatabase()
-        ..addAllEntities([protein(1, {'ExtractedDataset': 'a'})])
+        ..addAllEntities([
+          protein(1, {'ExtractedDataset': 'a'})
+        ])
         ..updateStream();
       await tester.pump();
       await tester.pump();
       expect(find.text(HintTexts.splitNextStep), findsOneWidget);
 
       repository
-        ..addAllEntities([protein(1, {'SET': 'Training'})])
+        ..addAllEntities([
+          protein(1, {'SET': 'Training'})
+        ])
         ..updateStream();
       await tester.pump();
       await tester.pump();

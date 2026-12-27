@@ -51,7 +51,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
           content: Text('${commandDisplayName(log.commandName)} ${accepted ? 'accepted' : 'discarded'}'),
           // Snack bars with an action persist by default; this confirmation should disappear on its own
           persist: false,
-          duration: const Duration(seconds: 5),
+          duration: Constants.snackBarDuration,
           action: SnackBarAction(
             label: 'Open activity',
             onPressed: () => sideBarBloc.add(
@@ -232,45 +232,34 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
   Widget buildMetaDataTile(BiocentralCommandMetaData metaData) {
     final List<Widget> progressItems = [];
 
-    // Build progress steps dynamically from progressLog
-    if (metaData.progressLog.isNotEmpty) {
-      for (final progressEntry in metaData.progressLog) {
-        final percentage = (progressEntry.progress() ?? 0.0) * 100;
-        final message = progressEntry.information;
-
-        IconData? icon;
-        Color? iconColor;
-
-        // Determine icon based on percentage
-        final percentageValue = percentage.toInt();
-        if (percentageValue == 0) {
-          icon = Icons.play_arrow;
-          iconColor = context.bioColors.success;
-        } else if (percentageValue == 100) {
-          icon = Icons.check_circle;
-          iconColor = context.bioColors.success;
-        }
-
-        progressItems.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: BiocentralSpacing.xs, horizontal: BiocentralSpacing.l),
-            child: Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: BiocentralSizes.iconSizeSmall, color: iconColor),
-                  const SizedBox(width: BiocentralSpacing.s),
-                ] else
-                  const SizedBox(width: BiocentralSpacing.xl),
-                SizedBox(
-                  width: 60,
-                  child: Text('$percentageValue%', style: const TextStyle(fontWeight: FontWeight.bold)),
-                ),
-                Text(message),
+    // One line per step, with its count where there is one (W5)
+    final List<BiocentralCommandProgress> steps = metaData.progressSteps();
+    for (int i = 0; i < steps.length; i++) {
+      final BiocentralCommandProgress step = steps[i];
+      // Every step but the last one is finished; the last one only if it reports all of its items
+      final bool done = i < steps.length - 1 || step.isDone() || metaData.endTime != null;
+      final String? count = step.countDisplay();
+      progressItems.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: BiocentralSpacing.xs, horizontal: BiocentralSpacing.l),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                done ? Icons.check_circle : Icons.more_horiz,
+                size: BiocentralSizes.iconSizeSmall,
+                color: done ? context.bioColors.success : Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: BiocentralSpacing.s),
+              Expanded(child: Text(step.information)),
+              if (count != null) ...[
+                const SizedBox(width: BiocentralSpacing.s),
+                Text(count, style: BiocentralTypography.helper(context)),
               ],
-            ),
+            ],
           ),
-        );
-      }
+        ),
+      );
     }
 
     final additionalMetadataEntries = <MapEntry<String, String>>[];
@@ -312,7 +301,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Command Progress:'),
+                Text('Command Progress:', style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(
                   height: BiocentralSpacing.s,
                 ),

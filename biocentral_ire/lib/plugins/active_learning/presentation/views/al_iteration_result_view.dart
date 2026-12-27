@@ -83,6 +83,8 @@ class _ALIterationResultViewState extends State<ALIterationResultView>
           ),
           Expanded(
             child: TabBarView(
+              // No swiping between tabs (W3)
+              physics: const NeverScrollableScrollPhysics(),
               controller: _subTabController,
               children: [
                 SingleChildScrollView(child: buildIterationView(hubState.selectedCampaign!)),

@@ -225,7 +225,7 @@ final class CalculateEmbeddingsCommand extends BiocentralCommand<EmbeddingsFile>
           embeddingTotal = dto.embeddingProgress?.total ?? embeddingTotal;
           yield log = log.logProgress(
               progress: BiocentralCommandProgress(
-                  information: 'Embedding..', current: embeddingCurrent, total: embeddingTotal));
+                  information: 'Embedding..', current: embeddingCurrent, total: embeddingTotal, unit: 'proteins'));
         }
       }
       embeddingsFile = receivedEmbeddingsFile;
@@ -272,6 +272,7 @@ final class CalculateEmbeddingsCommand extends BiocentralCommand<EmbeddingsFile>
             information: 'Finished calculating embeddings!',
             current: embeddingsFileInformation.length(),
             total: embeddingsFileInformation.length(),
+            unit: 'proteins',
           ),
         );
       });

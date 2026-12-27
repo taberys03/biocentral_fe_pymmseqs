@@ -34,6 +34,9 @@ abstract class BiocentralPlugin with TypeNameMixin {
 
   Widget getTab();
 
+  /// One short sentence on what this tab is for, shown as its tooltip (W2)
+  String getTabTooltip() => getShortDescription();
+
   /// False for plugins that only add commands to other tabs (see [getCommandActions])
   bool get hasTab => true;
 

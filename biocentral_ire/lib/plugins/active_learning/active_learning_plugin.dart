@@ -140,6 +140,9 @@ class ALPlugin extends BiocentralPlugin
   }
 
   @override
+  String getTabTooltip() => 'Let a model suggest which proteins to test in the lab next.';
+
+  @override
   Widget getTab() {
     return Tab(text: 'Active Learning', icon: getIcon());
   }

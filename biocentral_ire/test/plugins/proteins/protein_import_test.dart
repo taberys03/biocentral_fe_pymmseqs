@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/plugins/proteins/domain/protein_repository.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
@@ -61,6 +63,22 @@ void main() {
   test('exampleProteinIDs matches the proteins of a new repository', () {
     expect(ProteinRepository(null).databaseToMap().keys.toSet(), ProteinRepository.exampleProteinIDs);
   });
+
+  // Their columns contain train/val/test, while columns from Split data contain Training/Validation/Test (S-05)
+  for (final path in ['amylase_pet.fasta', 'mixed_split_meltome_flip.fasta']) {
+    test('hasSplitData recognises the split of the example dataset $path', () async {
+      final content = File('assets/example_datasets/protein/$path').readAsStringSync();
+      final update = await _repositoryWith([]).importEntitiesFromFile(
+        LoadedFileData(content: content, name: path, extension: 'fasta'),
+        DatabaseImportMode.overwrite,
+      );
+      final repository = _repositoryWith(update.result.values.toList());
+      expect(repository.hasSplitData, isTrue);
+      final setColumn = repository.getColumn('SET')!;
+      printOnFailure('${setColumn.values.values.toSet()}');
+      expect(setColumn.values.values.toSet(), {'train', 'val', 'test'});
+    });
+  }
 
   test('hasSplitData needs split values, not only a name with "set"', () {
     Protein withColumn(String name, String value) => Protein('P', attributes: CustomAttributes({name: value}));

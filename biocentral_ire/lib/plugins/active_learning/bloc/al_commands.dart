@@ -121,6 +121,7 @@ class ALIterationCommand extends BiocentralCommand<ActiveLearningIterationResult
                 information: 'Embedding..',
                 current: embeddingCurrent,
                 total: embeddingTotal,
+                unit: 'proteins',
               ),
             );
           } else {

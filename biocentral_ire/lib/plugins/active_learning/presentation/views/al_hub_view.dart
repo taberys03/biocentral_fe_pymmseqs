@@ -46,6 +46,8 @@ class _ALHubViewState extends State<ALHubView> with AutomaticKeepAliveClientMixi
             const Flexible(
               flex: 5,
               child: TabBarView(
+                // No swiping between tabs (W3)
+                physics: NeverScrollableScrollPhysics(),
                 children: [
                   ALIterationResultView(), // TODO
                 ],
