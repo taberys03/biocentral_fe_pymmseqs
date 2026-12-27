@@ -91,6 +91,7 @@ class _ALExportCampaignCommandDisplayState extends State<ALExportCampaignCommand
             title: 'Campaign to export',
             selectableValues: campaigns,
             initialValue: _selectedCampaign,
+            emptyMessage: HintTexts.noCampaigns,
             displayConversion: (c) => c.config.name,
             onChangedCallback: (ALCampaign? selected) {
               setState(() {

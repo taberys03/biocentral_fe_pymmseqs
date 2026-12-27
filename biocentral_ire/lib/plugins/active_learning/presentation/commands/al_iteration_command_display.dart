@@ -161,6 +161,7 @@ class _ALIterationCommandDisplayState extends State<ALIterationCommandDisplay> {
           title: 'Select campaign',
           initialValue: _selectedCampaign,
           selectableValues: campaigns,
+          emptyMessage: HintTexts.noCampaigns,
           displayConversion: (campaign) => campaign.config.name,
           onChangedCallback: (ALCampaign? selected) {
             setState(() {

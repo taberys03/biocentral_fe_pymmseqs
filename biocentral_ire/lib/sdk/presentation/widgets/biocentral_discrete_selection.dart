@@ -18,6 +18,9 @@ class BiocentralDiscreteSelection<T> extends StatefulWidget {
   /// Optional: why an option is disabled, shown as tooltip/subtitle and as helper text below the selection
   final String? Function(T value)? disabledReason;
 
+  /// Optional: shown instead of the selection when there is nothing to choose from, e.g. "No campaigns yet."
+  final String? emptyMessage;
+
   const BiocentralDiscreteSelection({
     required this.title,
     required this.selectableValues,
@@ -28,6 +31,7 @@ class BiocentralDiscreteSelection<T> extends StatefulWidget {
     this.direction = Axis.horizontal,
     this.isOptionEnabled,
     this.disabledReason,
+    this.emptyMessage,
   });
 
   static String _defaultDisplayConversion(dynamic value) {
@@ -85,6 +89,9 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
 
   @override
   Widget build(BuildContext context) {
+    if (widget.selectableValues.isEmpty) {
+      return buildEmpty();
+    }
     if (widget.selectableValues.length == 1) {
       return _withReasons(buildSingleValue());
     }
@@ -148,6 +155,22 @@ class _BiocentralDiscreteSelectionState<T> extends State<BiocentralDiscreteSelec
         const SizedBox(height: BiocentralSpacing.xs),
         ...reasons.map((reason) => Text(reason, style: BiocentralTypography.helper(context))),
       ],
+    );
+  }
+
+  /// Nothing to choose from: a short message instead of an empty selection (B7). A [SegmentedButton] asserts on an
+  /// empty segment list, which crashed the three Active Learning dialogs while no campaign existed
+  Widget buildEmpty() {
+    final Widget message = Text(
+      widget.emptyMessage ?? HintTexts.noOptions,
+      style: BiocentralTypography.helper(context),
+    );
+    if (widget.title.isEmpty) {
+      return message;
+    }
+    return InputDecorator(
+      decoration: InputDecoration(labelText: widget.title),
+      child: message,
     );
   }
 

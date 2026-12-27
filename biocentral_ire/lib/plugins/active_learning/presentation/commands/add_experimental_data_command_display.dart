@@ -169,6 +169,7 @@ class _AddExperimentalDataCommandDisplayState extends State<AddExperimentalDataC
           title: 'Select campaign to add data to',
           initialValue: _selectedCampaign,
           selectableValues: campaigns,
+          emptyMessage: HintTexts.noCampaigns,
           displayConversion: (campaign) => campaign.config.name,
           onChangedCallback: (ALCampaign? selected) {
             setState(() {

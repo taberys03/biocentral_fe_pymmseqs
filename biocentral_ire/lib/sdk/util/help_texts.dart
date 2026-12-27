@@ -96,4 +96,10 @@ abstract final class HintTexts {
 
   static const String splitNextStep =
       'Next step: group similar proteins and split them into training and test sets.';
+
+  // *** EMPTY SELECTIONS ***
+
+  static const String noOptions = 'No options available.';
+
+  static const String noCampaigns = 'No campaigns yet. Create a campaign first.';
 }
