@@ -212,6 +212,26 @@ final class SplitDataCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
         _selectedClusterColumn = selectedClusterColumn, 
         _clusteringThreshold = clusteringThreshold;
 
+  /// Column the split is written to: "SET_80_10_10", named after the split itself instead of the generation method,
+  /// which told the user nothing ("SET_EXISTINGCLUSTER", T10). The "SET" prefix stays, so [getSetColumns] and
+  /// [ProteinRepository.hasSplitData] keep recognising it. An existing column of that name is kept and a numbered
+  /// one is added next to it ("SET_80_10_10 (2)"), as for the cluster columns
+  static String splitColumnName({required SplitRatio ratio, required Set<String> existingColumns}) {
+    final (train, val, test) = ratio.full;
+    // Whole percentages in the normal case; the recommended ratio can be fractional (e.g. 7.5 %), and rounding it
+    // would name the column after a split that was not made
+    String percent(double share) => (share * 100).toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '');
+    final String baseName = 'SET_${percent(train)}_${percent(val)}_${percent(test)}';
+    if (!existingColumns.contains(baseName)) {
+      return baseName;
+    }
+    int number = 2;
+    while (existingColumns.contains('$baseName ($number)')) {
+      number++;
+    }
+    return '$baseName ($number)';
+  }
+
   @override
   Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<BioEntity>>> execute() async* {
     BiocentralCommandLog<BiocentralDatabaseUpdate<BioEntity>> log = initLog();
@@ -295,8 +315,10 @@ final class SplitDataCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
         clusters: clusters,
         seed: _seed,
       );
-      final newColumnName = 'SET_${_method.name.toUpperCase()}';
-      splitResult = SplitResult(ids, newColumnName);
+      splitResult = SplitResult(
+        ids,
+        splitColumnName(ratio: _splitRatio, existingColumns: _database.getAllCustomAttributeKeys()),
+      );
     } else {
       // Subsplit mode
       if (_selectedSetColumn == null || _subsplitSource == null || _subsplitTarget == null) {
