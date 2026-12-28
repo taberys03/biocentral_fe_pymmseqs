@@ -73,7 +73,9 @@ class SplitRatio {
     r2 ??= r3;
     r2 ??= 1 - r1;
     r3 ??= 1 - (r1 + r2);
-    assert(r1 + r2 + r3 == 1.0);
+    // A tolerance, not an exact comparison: shares like 0.85/0.075/0.075 do not sum to exactly 1.0 in floating point,
+    // and an assert that only fails in debug builds takes the whole Split data command down (B10)
+    assert((r1 + r2 + r3 - 1.0).abs() < 1e-9, 'Split shares must add up to 100 %, got $r1 + $r2 + $r3');
     return SplitRatio._(r1: r1, r2: r2, r3: r3);
   }
 
