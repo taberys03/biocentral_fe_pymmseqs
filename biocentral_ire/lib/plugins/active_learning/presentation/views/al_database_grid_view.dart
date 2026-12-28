@@ -3,6 +3,7 @@ import 'package:biocentral/plugins/active_learning/bloc/al_hub_bloc.dart';
 import 'package:biocentral/plugins/active_learning/model/al_campaign.dart';
 import 'package:biocentral/sdk/util/constants.dart';
 import 'package:biocentral_api/biocentral_api.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_column_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pluto_grid/pluto_grid.dart';
@@ -95,6 +96,9 @@ class _ALDatabaseGridViewState extends State<ALDatabaseGridView> {
       child: PlutoGrid(
         key: UniqueKey(),
         mode: plutoGridMode,
+        // Same column menu and header icon as the Data table (B4)
+        columnMenuDelegate: const BiocentralColumnMenuDelegate(),
+        configuration: biocentralGridConfiguration(context),
         columns: columns,
         rows: _showAllIterations ? buildAllRows(proteinDatabase) : buildRows(proteinDatabase),
       ),

@@ -1,4 +1,5 @@
 import 'package:bio_flutter/bio_flutter.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_column_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pluto_grid/pluto_grid.dart';
@@ -189,6 +190,9 @@ class ProteinDatabaseViewState extends State<ProteinDatabaseView> with Automatic
         builder: (context, state) => PlutoGrid(
           key: gridKey,
           mode: plutoGridMode,
+          // Sorting in the menu behind the header icon, and an icon that looks clickable (B4)
+          columnMenuDelegate: const BiocentralColumnMenuDelegate(),
+          configuration: biocentralGridConfiguration(context),
           columns: buildColumns(state),
           rows: buildRowsFromProteins(state),
           onLoaded: (PlutoGridOnLoadedEvent event) {
