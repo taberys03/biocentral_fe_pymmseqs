@@ -18,7 +18,21 @@ class BiocentralDatabaseUpdateDisplay extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: BiocentralSpacing.m),
-        Text('What Accept will change:', style: textTheme.titleSmall),
+        // "Accept" is the button below, so it is set apart from the sentence (A4). Only italic, not in the primary
+        // colour: that colour means "you can click this" everywhere else in the app, and a heading is not clickable
+        Text.rich(
+          TextSpan(
+            children: [
+              const TextSpan(text: 'What '),
+              TextSpan(
+                text: 'Accept',
+                style: textTheme.titleSmall?.copyWith(fontStyle: FontStyle.italic),
+              ),
+              const TextSpan(text: ' will change:'),
+            ],
+          ),
+          style: textTheme.titleSmall,
+        ),
         const SizedBox(height: BiocentralSpacing.xs),
         ..._buildSummaryLines(context),
         ExpansionTile(
@@ -34,13 +48,26 @@ class BiocentralDatabaseUpdateDisplay extends StatelessWidget {
                 _buildDetailRow(context, 'Database length after accept', '${update.result.length}'),
                 _buildDetailRow(context, 'Existing entries updated', '${update.toUpdate.length}'),
                 _buildDetailRow(context, 'Existing entries deleted', '${update.toDelete.length}'),
-                _buildDetailRow(context, 'Import mode', update.importMode.name),
+                // Not the raw import mode: "overwrite" read as "your data is gone", even for a split that only
+                // adds a column (A2)
+                _buildDetailRow(context, 'Effect on your loaded data', _importModeEffect()),
               ],
             ),
           ],
         ),
       ],
     );
+  }
+
+  /// What the import mode means for the data that is already loaded, in plain words (A2)
+  String _importModeEffect() {
+    if (update.importMode == DatabaseImportMode.merge) {
+      return 'Kept; for columns in both, the new values win';
+    }
+    if (update.toDelete.isEmpty) {
+      return 'Kept, nothing is replaced';
+    }
+    return 'Replaced by the new data';
   }
 
   List<Widget> _buildSummaryLines(BuildContext context) {
@@ -81,12 +108,16 @@ class BiocentralDatabaseUpdateDisplay extends StatelessWidget {
       lines.add(_buildLine(context, 'Adds $newEntities new ${entityLabel(newEntities)}'));
     }
     if (update.toDelete.isNotEmpty) {
+      // Deleting only the example data is no loss, so the database can phrase it as a replacement (A3)
+      final String? replacement = database?.describeDeletion(update.toDelete);
       lines.add(
-        _buildLine(
-          context,
-          'Deletes ${update.toDelete.length} ${entityLabel(update.toDelete.length)}',
-          color: Theme.of(context).colorScheme.error,
-        ),
+        replacement != null
+            ? _buildLine(context, replacement)
+            : _buildLine(
+                context,
+                'Deletes ${update.toDelete.length} ${entityLabel(update.toDelete.length)}',
+                color: Theme.of(context).colorScheme.error,
+              ),
       );
     } else {
       lines.add(_buildLine(context, 'Nothing deleted'));

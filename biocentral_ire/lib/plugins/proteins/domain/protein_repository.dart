@@ -147,6 +147,18 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
   /// True if data was loaded, i.e. there is more than the example proteins every new project starts with
   bool get hasUserData => _proteins.keys.any((id) => !exampleProteinIDs.contains(id));
 
+  /// Deleting only the example proteins is no data loss, so the accept summary says so instead of
+  /// "Deletes 4 proteins" (A3)
+  @override
+  String? describeDeletion(Set<String> ids) {
+    if (ids.isEmpty || !ids.every(exampleProteinIDs.contains)) {
+      return null;
+    }
+    return ids.length == 1
+        ? 'Replaces the example protein your project started with'
+        : 'Replaces the ${ids.length} example proteins your project started with';
+  }
+
   @override
   void clearDatabase() {
     _proteins.clear();

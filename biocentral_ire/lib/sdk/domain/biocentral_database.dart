@@ -175,6 +175,10 @@ abstract class BiocentralDatabase<T extends BioEntity> with AutoSaving, Streamab
   /// Merges a newly imported entity into the existing one with the same ID; on conflicts the imported values win
   T mergeEntities(T imported, T existing) => imported.merge(existing, failOnConflict: false) as T;
 
+  /// Optional: a clearer sentence for what accepting deletes, used in the accept summary instead of
+  /// "Deletes n entries" (A3). null keeps the default wording
+  String? describeDeletion(Set<String> ids) => null;
+
   Future<BiocentralDatabaseUpdate<T>> _importEntities(Map<String, T> entities, DatabaseImportMode importMode) async {
     final updateBuilder = BiocentralDatabaseUpdateBuilder<T>(importMode);
     switch (importMode) {

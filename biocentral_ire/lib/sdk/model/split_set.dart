@@ -45,6 +45,15 @@ enum SplitSetGenerationMode { generateNew, subsplitExisting }
 
 enum SplitSetGenerationMethod { random, existingCluster, newCluster }
 
+extension SplitSetGenerationMethodDisplay on SplitSetGenerationMethod {
+  /// How the method is named in progress messages, instead of the raw enum name (A1, P-02)
+  String get displayName => switch (this) {
+        SplitSetGenerationMethod.random => 'random split, no grouping',
+        SplitSetGenerationMethod.existingCluster => 'grouped by an existing clustering',
+        SplitSetGenerationMethod.newCluster => 'grouped by a new clustering',
+      };
+}
+
 class SplitRatio {
   final double r1;
   final double? r2;

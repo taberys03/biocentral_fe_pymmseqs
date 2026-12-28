@@ -232,6 +232,65 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
     );
   }
 
+  /// How much room the message of a progress step needs to stay readable next to its count
+  static const double _minProgressMessageWidth = 120;
+
+  /// One progress step: its message, and its count on the right where there is one. The Activity panel is only a
+  /// third of the window, so on a narrow panel the count moves below the message instead of pushing the message out
+  /// of the row (A1)
+  Widget buildProgressStep(BiocentralCommandProgress step, {required String? count, required bool done}) {
+    final Widget icon = Icon(
+      done ? Icons.check_circle : Icons.more_horiz,
+      size: BiocentralSizes.iconSizeSmall,
+      color: done ? context.bioColors.success : Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    final Widget message = Text(step.information);
+
+    Widget withIcon(Widget content) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            icon,
+            const SizedBox(width: BiocentralSpacing.s),
+            Expanded(child: content),
+          ],
+        );
+
+    if (count == null) {
+      return withIcon(message);
+    }
+    final TextStyle countStyle = BiocentralTypography.helper(context);
+    final Widget countText = Text(count, style: countStyle, maxLines: 1, overflow: TextOverflow.ellipsis);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double countWidth = (TextPainter(
+          text: TextSpan(text: count, style: countStyle),
+          textDirection: Directionality.of(context),
+          maxLines: 1,
+        )..layout())
+            .width;
+        final double messageWidth =
+            constraints.maxWidth - BiocentralSizes.iconSizeSmall - 2 * BiocentralSpacing.s - countWidth;
+        if (messageWidth < _minProgressMessageWidth) {
+          return withIcon(
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [message, countText]),
+          );
+        }
+        return withIcon(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: message),
+              const SizedBox(width: BiocentralSpacing.s),
+              // The count fits: it was measured against the width this row has
+              countText,
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget buildMetaDataTile(BiocentralCommandMetaData metaData) {
     final List<Widget> progressItems = [];
 
@@ -245,22 +304,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
       progressItems.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: BiocentralSpacing.xs, horizontal: BiocentralSpacing.l),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                done ? Icons.check_circle : Icons.more_horiz,
-                size: BiocentralSizes.iconSizeSmall,
-                color: done ? context.bioColors.success : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: BiocentralSpacing.s),
-              Expanded(child: Text(step.information)),
-              if (count != null) ...[
-                const SizedBox(width: BiocentralSpacing.s),
-                Text(count, style: BiocentralTypography.helper(context)),
-              ],
-            ],
-          ),
+          child: buildProgressStep(step, count: count, done: done),
         ),
       );
     }
@@ -359,7 +403,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
           onResultDecision(log, accepted: false);
         },
         icon: const Icon(Icons.not_interested),
-        label: const Text('Discard'),
+        label: const Text('Discard', maxLines: 1, overflow: TextOverflow.ellipsis),
         style: OutlinedButton.styleFrom(
           foregroundColor: Theme.of(context).colorScheme.error,
           side: BorderSide(color: Theme.of(context).colorScheme.error),
@@ -373,29 +417,58 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
     if (log.result == null) {
       return Container();
     }
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        BiocentralTooltip(
-          message: 'Accept result and sync to database',
-          child: FilledButton.icon(
-            onPressed: () {
-              // Close the panel first; saving the result (database update, views rebuild) starts on the next frame
-              onResultDecision(log, accepted: true);
-              runAfterRouteClosed(null, () => commandBloc.add(BiocentralCommandAcceptResultEvent()));
-            },
-            icon: const Icon(Icons.check),
-            label: const Text('Accept'),
-            style: FilledButton.styleFrom(
-              backgroundColor: context.bioColors.success,
-              foregroundColor: context.bioColors.onSuccess,
-            ),
-          ),
+    final acceptButton = BiocentralTooltip(
+      message: 'Accept result and sync to database',
+      child: FilledButton.icon(
+        onPressed: () {
+          // Close the panel first; saving the result (database update, views rebuild) starts on the next frame
+          onResultDecision(log, accepted: true);
+          runAfterRouteClosed(null, () => commandBloc.add(BiocentralCommandAcceptResultEvent()));
+        },
+        icon: const Icon(Icons.check),
+        label: const Text('Accept', maxLines: 1, overflow: TextOverflow.ellipsis),
+        style: FilledButton.styleFrom(
+          backgroundColor: context.bioColors.success,
+          foregroundColor: context.bioColors.onSuccess,
         ),
-        const SizedBox(width: BiocentralSpacing.l),
-        discardButton,
-      ],
+      ),
     );
+
+    // Side by side while both fit, otherwise one above the other across the full width: the Activity panel is only a
+    // third of the window, and two fixed-size buttons in a row overflowed it (A1)
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _decisionButtonsWidth(context)) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              acceptButton,
+              const SizedBox(height: BiocentralSpacing.s),
+              discardButton,
+            ],
+          );
+        }
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(child: acceptButton),
+            const SizedBox(width: BiocentralSpacing.l),
+            Flexible(child: discardButton),
+          ],
+        );
+      },
+    );
+  }
+
+  /// What Accept and Discard need next to each other: their labels, their icons and the button padding (A1)
+  double _decisionButtonsWidth(BuildContext context) {
+    final TextStyle? style = Theme.of(context).textTheme.labelLarge;
+    double buttonWidth(String label) {
+      final painter = TextPainter(text: TextSpan(text: label, style: style), textDirection: TextDirection.ltr)..layout();
+      return painter.width + BiocentralSizes.iconSize + BiocentralSpacing.s + BiocentralSpacing.m + BiocentralSpacing.l;
+    }
+
+    return buttonWidth('Accept') + BiocentralSpacing.l + buttonWidth('Discard');
   }
 }
 

@@ -215,7 +215,8 @@ final class SplitDataCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
   @override
   Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<BioEntity>>> execute() async* {
     BiocentralCommandLog<BiocentralDatabaseUpdate<BioEntity>> log = initLog();
-    yield log = log.logInfo(information: 'Calculating splits with method $_method and seed $_seed..');
+    // A readable method name, not the enum (A1, P-02); it also keeps the line short enough for the Activity panel
+    yield log = log.logInfo(information: 'Calculating splits: ${_method.displayName}, seed $_seed..');
 
     // >>> CHANGED SECTION: Use Map<String, List<String>> clusters for SetGenerator
     Map<String, List<String>>? clusters;
