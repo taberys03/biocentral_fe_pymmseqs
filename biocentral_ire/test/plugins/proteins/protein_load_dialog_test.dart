@@ -75,6 +75,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('T8: the load form says that similar sequences are not removed, in both import modes', (tester) async {
+    await pump(tester, loadedRepository(), const ProteinLoadCommandDisplay());
+    expect(find.text(HintTexts.loadRedundancy), findsOneWidget);
+
+    await tester.tap(find.text('Overwrite'));
+    await tester.pump();
+    expect(find.text(HintTexts.loadRedundancy), findsOneWidget);
+    expect(HintTexts.loadRedundancy, contains('when you group and split the data'));
+  });
+
   testWidgets('Load example: warns when loaded data is replaced', (tester) async {
     await pump(
       tester,

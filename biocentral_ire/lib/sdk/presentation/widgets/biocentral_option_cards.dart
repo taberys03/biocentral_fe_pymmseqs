@@ -11,6 +11,9 @@ class BiocentralOptionCard<T> {
   /// Optional: shown next to the title, e.g. 'Recommended'
   final String? badge;
 
+  /// Optional: when this option is the right choice, shown below the description (T7). Starts with "Use this when"
+  final String? whenToUse;
+
   /// Optional: why the option can't be chosen right now (S-05). The card stays visible but disabled
   final String? disabledReason;
 
@@ -22,6 +25,7 @@ class BiocentralOptionCard<T> {
     required this.title,
     required this.description,
     this.badge,
+    this.whenToUse,
     this.disabledReason,
     this.buildSettings,
   });
@@ -125,6 +129,15 @@ class BiocentralOptionCards<T> extends StatelessWidget {
                         ),
                         const SizedBox(height: BiocentralSpacing.xxs),
                         Text(option.description, style: BiocentralTypography.helper(context)),
+                        // Set apart from the description by its italics, so "what it does" and "when to use it"
+                        // are not read as one paragraph (T7)
+                        if (option.whenToUse != null) ...[
+                          const SizedBox(height: BiocentralSpacing.xxs),
+                          Text(
+                            option.whenToUse!,
+                            style: BiocentralTypography.helper(context).copyWith(fontStyle: FontStyle.italic),
+                          ),
+                        ],
                         if (!option.enabled) ...[
                           const SizedBox(height: BiocentralSpacing.xxs),
                           Text(option.disabledReason!, style: BiocentralTypography.helper(context)),

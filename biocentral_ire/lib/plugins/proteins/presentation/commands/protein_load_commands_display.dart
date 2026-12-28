@@ -94,6 +94,8 @@ class _ProteinLoadCommandDisplayState extends State<ProteinLoadCommandDisplay> {
             Text(HintTexts.mergeImport, style: BiocentralTypography.helper(context))
           else
             const ReplaceDataWarning(),
+          // Nothing is filtered on load, and where similar sequences are handled instead (T8)
+          Text(HintTexts.loadRedundancy, style: BiocentralTypography.helper(context)),
         ].withPadding(const Padding(
           padding: EdgeInsetsGeometry.all(8.0),
         )),

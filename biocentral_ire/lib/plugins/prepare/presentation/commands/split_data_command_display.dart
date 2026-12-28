@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/plugins/custom_models/bloc/models_commands.dart';
+import 'package:biocentral/plugins/prepare/domain/seed_selection.dart';
 import 'package:biocentral/plugins/prepare/presentation/widgets/cluster_threshold_selection.dart';
 import 'package:biocentral/plugins/proteins/bloc/proteins_commands.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
@@ -334,7 +335,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
       setState(() {
         _seedScanResults = scanResults;
         if (!_seedPicked) {
-          _setSeed(_medianSeed(scanResults, isNumeric) ?? _seed);
+          _setSeed(_medianSeed(scanResults, isNumeric)?.seed ?? _seed);
         }
         _clusterHbiMetrics = isRandom ? null : result.clusterMetrics.toList();
         _computedClusters = isRandom ? null : (_toClusterMap(result) ?? clusters);
@@ -404,14 +405,9 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     };
   }
 
-  /// Seed whose split HBI is closest to the median over all scanned seeds
-  int? _medianSeed(List<SeedHBIResult>? results, bool isNumeric) {
-    final values = _seedHbiValues(results, isNumeric);
-    if (values.isEmpty) return null;
-    final sorted = values.values.toList()..sort();
-    final mid = sorted.length ~/ 2;
-    final median = sorted.length.isOdd ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-    return values.entries.reduce((a, b) => (a.value - median).abs() <= (b.value - median).abs() ? a : b).key;
+  /// Seed whose split HBI is the median over all scanned seeds, see [selectMedianSeed] (B1)
+  MedianSeedSelection? _medianSeed(List<SeedHBIResult>? results, bool isNumeric) {
+    return selectMedianSeed(_seedHbiValues(results, isNumeric));
   }
 
   Map<String, List<String>>? _toClusterMap(HBILeakageResult? result) {
@@ -733,12 +729,14 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
               value: SplitSetGenerationMethod.newCluster,
               title: 'Cluster now',
               description: 'Group similar proteins with MMseqs2, then keep each group in one set.',
+              whenToUse: 'Use this when your data has not been clustered yet.',
               buildSettings: buildClusterNowSettings,
             ),
             BiocentralOptionCard(
               value: SplitSetGenerationMethod.existingCluster,
               title: 'Use an existing clustering',
               description: 'Keep the groups of a cluster column that is already in your data together.',
+              whenToUse: 'Use this when you clustered before, or your file already brings a cluster column.',
               disabledReason: clusterColumns.isEmpty ? 'No cluster column yet. Run a clustering first.' : null,
               buildSettings: () => buildClusterColumnSelection(clusterColumns),
             ),
@@ -747,6 +745,8 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
               title: "Don't group (random split)",
               description:
                   'Close relatives can end up in both training and test, so the model may look better than it is.',
+              whenToUse: 'Use this only when your proteins are known to be unrelated, or to see how much grouping '
+                  'changes the result.',
             ),
           ],
         ),
@@ -1144,9 +1144,9 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     );
   }
 
-  /// Random (majority class or mean) baseline of the split: accuracy as a share, or RMSE.
-  /// Null if it can't be computed
-  double? _randomBaselineValue(Map<String, SplitSet>? splitMapping) {
+  /// Baseline of the split, from the training set only: the majority class scored on the test set as a share, or the
+  /// training mean scored on the test set as RMSE. Null if it can't be computed
+  double? _baselineValue(Map<String, SplitSet>? splitMapping) {
     if (_selectedTargetColumn == null || splitMapping == null) {
       return null;
     }
@@ -1224,7 +1224,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     final bool isSelected = _selectedTargetColumn != null;
     final bool isNumeric = isSelected && _isColumnNumeric(_selectedTargetColumn!);
     final BootstrappedMetric? splitMetric = _primaryMetric(_splitHbiMetrics, isNumeric);
-    final double? baseline = isSelected ? _randomBaselineValue(splitMapping) : null;
+    final double? baseline = isSelected ? _baselineValue(splitMapping) : null;
 
     // L-01: no verdict, the split HBI is shown as a benchmark the model should beat
     Widget? info;
@@ -1257,7 +1257,9 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
             children: [
               Icon(Icons.analytics_outlined, size: BiocentralSizes.iconSizeSmall, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: BiocentralSpacing.s),
-              Expanded(child: Text('Leakage check', style: theme.textTheme.titleSmall)),
+              Flexible(child: Text('Leakage check', style: theme.textTheme.titleSmall)),
+              const BiocentralHelpIcon(HelpTexts.leakageCheck),
+              const Spacer(),
               if (_isEvaluatingHBI)
                 const SizedBox.square(
                   dimension: BiocentralSizes.iconSizeSmall,
@@ -1319,17 +1321,24 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     final BootstrappedMetric? clusterMetric = _primaryMetric(_clusterHbiMetrics, isNumeric);
     final Map<int, double> seedHbiValues = _seedHbiValues(_seedScanResults, isNumeric);
     return [
+      // Nothing random is computed here: for labels it is the majority class of the training set, for numbers the
+      // training mean. The title says which of the two, so it cannot be read as a random guess (T9)
       _buildMetricRow(
-        title: 'Random Baseline',
+        title: isNumeric ? 'Mean-value baseline' : 'Majority-class baseline',
         value: _formatBaseline(baseline, isNumeric),
-        subtitle: isNumeric ? 'Mean Dummy Prior' : 'Majority Class Prior',
-        help: HelpTexts.randomBaseline,
+        subtitle: isNumeric
+            ? 'Always predicting the average of the training values'
+            : 'Always predicting the most common training label',
+        help: HelpTexts.baseline,
       ),
       const Divider(height: 14),
       _buildMetricRow(
         title: 'Split HBI (Train → Test)',
         value: _formatMetric(splitMetric, isNumeric),
-        subtitle: 'Cross-split homology (easy_search), seed $_seed',
+        // No seed here: the caption under the seed chart below names it and carries the explanation, so the word
+        // appears once, where it is explained (T1). No "easy_search" either: a raw MMseqs2 command name says nothing
+        // to the reader, and the subtitle answers how the value is produced instead (T1, P-02)
+        subtitle: "Each test protein's most similar training protein",
         help: HelpTexts.splitHbi,
       ),
       if (seedHbiValues.length > 1) ...[
@@ -1348,17 +1357,17 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
         _buildMetricRow(
           title: 'Cluster HBI (Intra-Cluster)',
           value: _formatMetric(clusterMetric, isNumeric),
-          subtitle: 'Cluster rep → member transfer',
+          // Reads as a pair with the Split HBI subtitle above, without the "rep" shorthand and the arrow (T1, T2)
+          subtitle: "Each cluster member's representative",
           help: HelpTexts.clusterHbi,
         ),
         if (_computedClusters != null && _computedClusters!.isNotEmpty) ...[
           const Divider(height: 20),
+          // Its own heading instead of a grey line, so the chart is not read as part of the cluster HBI row (T4)
+          Text('Cluster sizes', style: Theme.of(context).textTheme.titleSmall),
           Text(
-            'Cluster Size Distribution',
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            'How many clusters contain how many proteins.',
+            style: BiocentralTypography.helper(context),
           ),
           const SizedBox(height: BiocentralSpacing.s),
           _buildClusterHistogram(_computedClusters!),
@@ -1388,7 +1397,13 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
       ],
       onReset: _resetAdvancedSettings,
       children: [
-        Text('Seeds to compare: $_numSeeds', style: Theme.of(context).textTheme.bodyMedium),
+        // First mention of the seed in the settings, so the explanation belongs here and not only at the chart (T1)
+        Row(
+          children: [
+            Flexible(child: Text('Seeds to compare: $_numSeeds', style: Theme.of(context).textTheme.bodyMedium)),
+            const BiocentralHelpIcon(HelpTexts.seed),
+          ],
+        ),
         Slider(
           value: _numSeeds.toDouble(),
           min: 5,
@@ -1424,9 +1439,12 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
             ),
             const SizedBox(width: BiocentralSpacing.s),
             BiocentralTooltip(
-              message: 'Random seed',
+              // Only seeds that were compared: a rolled seed outside that range is not in the chart and costs its own
+              // run of the leakage check. Typing a seed by hand stays unrestricted, to reproduce someone else's
+              // split (B2)
+              message: 'Random seed from the compared ones',
               child: IconButton(
-                onPressed: () => _pickSeed(Random().nextInt(10000)),
+                onPressed: () => _pickSeed(Random().nextInt(_numSeeds)),
                 icon: const Icon(Icons.casino_outlined),
               ),
             ),
@@ -1484,7 +1502,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
       _numSeeds = _defaultNumSeeds;
       _seedPicked = false;
       final bool isNumeric = _selectedTargetColumn != null && _isColumnNumeric(_selectedTargetColumn!);
-      _setSeed(_medianSeed(_seedScanResults, isNumeric) ?? 0);
+      _setSeed(_medianSeed(_seedScanResults, isNumeric)?.seed ?? 0);
       if (_isSubsplit) {
         _mode = SplitSetGenerationMode.generateNew;
         _splitRatio = SplitRatio.defaultForMode(_mode!);
@@ -1555,6 +1573,13 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     final TextStyle? cellStyle = theme.textTheme.bodySmall;
     final TextStyle? headerStyle = theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
+    /// Members are not part of the split, so their row recedes against the rows that are (T2)
+    bool isMember(Map<String, dynamic> entity) =>
+        splitStep && splitMapping?[entity['id']?.toString() ?? ''] == SplitSet.member;
+
+    TextStyle? styleFor(Map<String, dynamic> entity) =>
+        isMember(entity) ? cellStyle?.copyWith(color: theme.colorScheme.onSurfaceVariant) : cellStyle;
+
     Widget newColumnCell(Map<String, dynamic> entity) {
       final String id = entity['id']?.toString() ?? '';
       if (splitStep) {
@@ -1571,7 +1596,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
               decoration: BoxDecoration(color: _setColor(set), shape: BoxShape.circle),
             ),
             const SizedBox(width: BiocentralSpacing.xs),
-            Flexible(child: Text(set.name, style: cellStyle, overflow: TextOverflow.ellipsis)),
+            Flexible(child: Text(set.name, style: styleFor(entity), overflow: TextOverflow.ellipsis)),
           ],
         );
       }
@@ -1626,12 +1651,12 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
               for (final entity in rows)
                 TableRow(
                   children: [
-                    cell(Text(entity['id']?.toString() ?? '', style: cellStyle, overflow: TextOverflow.ellipsis)),
+                    cell(Text(entity['id']?.toString() ?? '', style: styleFor(entity), overflow: TextOverflow.ellipsis)),
                     if (target != null)
                       cell(
                         Text(
                           _getEntityAttribute(entity, target)?.toString() ?? '',
-                          style: cellStyle,
+                          style: styleFor(entity),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -1694,8 +1719,9 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
       '>20': sizes.where((s) => s > 20).length,
     };
     final maxCount = bins.values.fold<int>(1, (prev, curr) => curr > prev ? curr : prev);
+    final TextStyle axisStyle = BiocentralTypography.helper(context);
 
-    return Row(
+    final Widget bars = Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: bins.entries.map((entry) {
         final double barHeight = (entry.value / maxCount) * 50.0;
@@ -1721,6 +1747,19 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
           ),
         );
       }).toList(),
+    );
+
+    // Without its axes the chart was read as "number of proteins" rather than "number of clusters" (T4)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('Number of clusters', style: axisStyle),
+        const SizedBox(height: BiocentralSpacing.xs),
+        bars,
+        const SizedBox(height: BiocentralSpacing.xs),
+        Text('Proteins per cluster', style: axisStyle, textAlign: TextAlign.center),
+      ],
     );
   }
 
@@ -1773,7 +1812,13 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
     final sorted = seedHbiValues.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
     final minValue = sorted.first.value;
     final range = sorted.last.value - minValue;
-    final isMedianSeed = _medianSeed(_seedScanResults, isNumeric) == _seed;
+    final MedianSeedSelection? median = _medianSeed(_seedScanResults, isNumeric);
+    final bool isMedianSeed = median?.seed == _seed;
+    // Several seeds can reach the median value, and the chart then shows a row of equally high bars. Saying so is
+    // what keeps the highlight from looking misplaced (B1)
+    final String sharedNote = isMedianSeed && (median?.sharedBy ?? 1) > 1
+        ? '${median!.sharedBy - 1} other seeds reached the same value. '
+        : '';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1814,7 +1859,7 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
           TextSpan(
             text: 'Seed $_seed ${isMedianSeed ? '(median)' : '(manually selected)'} of ${sorted.length} seeds, '
                 'range ${_formatValue(minValue, isNumeric)} – ${_formatValue(sorted.last.value, isNumeric)}. '
-                'Tap a bar to use another seed.',
+                '${sharedNote}Tap a bar to use another seed.',
             children: const [
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
@@ -1840,10 +1885,19 @@ class _SplitDataCommandDisplayState extends State<SplitDataCommandDisplay> {
       if (isClusterSplit && counts[SplitSet.member]! > 0)
         Padding(
           padding: const EdgeInsets.only(top: 8.0),
-          child: Text(
-            '+ ${NumberFormat.decimalPattern('en_US').format(counts[SplitSet.member])} cluster members '
-                '(only representatives are split)',
-            style: hintStyle,
+          // What happens to the members, not only that they are left out of the split (T5), with the help icon on
+          // the first mention of members (T2)
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  '+ ${NumberFormat.decimalPattern('en_US').format(counts[SplitSet.member])} cluster members '
+                      '(only representatives are split; members follow them)',
+                  style: hintStyle,
+                ),
+              ),
+              const BiocentralHelpIcon(HelpTexts.clusterMembers),
+            ],
           ),
         ),
       if (nTest < _minTestSequences)

@@ -15,7 +15,9 @@ abstract final class HelpTexts {
   static const HelpText grouping = HelpText(
     'Similar proteins often behave alike, so a model that learned from one already knows the answer for its '
     'relatives. Biocentral puts them into groups and keeps each group together in one set, so the test stays '
-    'honest. One protein per group stands in for the rest (its representative).',
+    'honest. One protein per group stands in for the rest (its representative). In the next step the groups are '
+    'divided into three sets: training (the model learns from it), validation (for tuning) and test (kept back to '
+    'judge the model).',
     analogy: 'Like practising with the exact questions that later turn up in the exam: the result shows memory, '
         'not ability.',
   );
@@ -25,6 +27,11 @@ abstract final class HelpTexts {
     'threshold go into the same group. A lower value groups even distant relatives, so the groups get larger and '
     'training and test are separated more strictly.',
     analogy: '30 % groups distant cousins as well; 90 % only near-twins.',
+  );
+
+  static const HelpText clusterMembers = HelpText(
+    'Only one protein per group is placed in a set: its representative. The other members are not split; each one '
+    'follows its representative into the same set, so relatives never end up on different sides.',
   );
 
   // *** SPLIT DATA · STEP 2 (SPLIT & CHECK) ***
@@ -44,10 +51,18 @@ abstract final class HelpTexts {
     'one. Click a bar to use another seed.',
   );
 
+  static const HelpText leakageCheck = HelpText(
+    'Leakage means test proteins are so similar to training proteins that a model can recognise them instead of '
+    'predicting them. The check shows how far a simple similarity lookup already gets on your test set, as a '
+    'benchmark your model should beat.',
+  );
+
   // *** SPLIT DATA · SHOW DETAILS ***
 
-  static const HelpText randomBaseline = HelpText(
-    'The score you get by always predicting the most common label. Any useful method should beat this value.',
+  static const HelpText baseline = HelpText(
+    'The score you get without learning anything: for a label, always predicting the most common label in the '
+    'training set; for a number, always predicting the average of the training values. Any useful model should do '
+    'better than this value – a higher accuracy, or a lower error.',
     analogy: 'Like ticking "true" on every true/false question and seeing how far that gets you.',
   );
 
@@ -91,6 +106,12 @@ abstract final class HintTexts {
     final String proteins = count == 1 ? 'protein' : '${NumberFormat.decimalPattern('en_US').format(count)} proteins';
     return 'This replaces the $proteins you have loaded, including ${count == 1 ? 'its' : 'their'} columns.';
   }
+
+  // *** LOADING DATA ***
+
+  static const String loadRedundancy =
+      'Your file is loaded as it is; very similar sequences are not removed. Biocentral keeps them apart later, '
+      'when you group and split the data.';
 
   // *** NEXT STEP ***
 
